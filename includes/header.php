@@ -66,11 +66,11 @@ $unreadCount = $unreadCount ?? 0;                // later: count unread notifica
 
         <div class="header-right">
 
-            <a href="<?= $base ?>leaderboard.php" class="icon-btn" aria-label="Leaderboard" title="Leaderboard">
+            <a href="<?= $base ?>sharedPages/leaderboard.php" class="icon-btn" aria-label="Leaderboard" title="Leaderboard">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></svg>
             </a>
 
-            <a href="<?= $base ?>notifications.php" class="icon-btn" aria-label="Notifications<?= $unreadCount > 0 ? ', ' . (int)$unreadCount . ' unread' : '' ?>" title="Notifications">
+            <a href="<?= $base ?>sharedPages/notifications.php" class="icon-btn" aria-label="Notifications<?= $unreadCount > 0 ? ', ' . (int)$unreadCount . ' unread' : '' ?>" title="Notifications">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>
 <?php if ($unreadCount > 0): ?>
                 <span class="notif-badge"><?= $unreadCount > 9 ? '9+' : (int)$unreadCount ?></span>

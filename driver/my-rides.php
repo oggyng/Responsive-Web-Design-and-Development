@@ -4,6 +4,7 @@
     $requiredRole = 'Driver';
     $pageTitle    = 'My rides';
     $activePage   = 'rides';
+    $extraCss = ['style/driver.css'];
     $unreadCount  = 3;                 // test only. Later: count from the database
 
     include '../includes/head.php';
