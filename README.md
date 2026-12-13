@@ -8,16 +8,45 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 
 ## **Completed**
 
+### Database
+
+* **`cpu_carpool_full.sql`**
+  * One file: creates `cpu_carpool`, all 14 tables and the test data (password `test1234`)
+  * Dates are based on the import day, so there is always past / this week / next week data
+  * `booking.status` includes `Cancelled`
+  * `badge.type` column (Rides, CO2, Passengers, FullRide, FullWeek, Challenges, Challenge)
+  * 13 badges, 3 challenges (past / current / upcoming)
+
+---
+
 ### Driver – Shared Layout (header, footer, menu)
 
 #### HTML
-* **Header** (`driverHeader.html`)
+* **Includes** (`includes/head.php`, `header.php`, `footer.php`)
+  * Logo + "CPU." text
   * Tabs: Dashboard, My Rides, Requests, Challenges & Badges
-  * Leaderboard icon (trophy), Notification icon (bell), Profile icon
+  * Leaderboard icon (trophy) → `sharedPages/leaderboard.php`
+  * Notification icon (bell) with number badge → `sharedPages/notifications.php`
+  * Profile picture / initial + profile menu
+  * ☰ mobile menu, light / dark theme switch
+  * Footer
+
+#### CSS
+* **`style/driver.css`**
+  * `.pageContainer`: 720px column, centred
+  * `.contentContainer`: dashed card
+  * `.boxContainer` / `.boxToLeft` / `.boxToRight`: row card, left + right sides
+  * Progress bars, chips, buttons, empty-state text
+  * Light / dark mode through the theme variables
+  * Phone layout (600px and below)
 
 #### PHP
+* **Access control**
+  * `auth.php`: not logged in or role ≠ Driver → login page
+* **Page setup**
+  * `$requiredRole`, `$pageTitle`, `$activePage` (active tab), `$extraCss`
 * **Database**
-  * `database.php` connects to `cpu_carpool`
+  * `dbconn.php` connects to `cpu_carpool`
 
 ---
 
@@ -26,6 +55,8 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 #### HTML
 * **Page title**
   * "Dashboard"
+* **Statistics**
+  * Card + 3 chart divs (`rideChart`, `co2Chart`, `badgeChart`)
 * **Next ride**
   * Date, time, direction, station, seats x / y
   * Empty state: "No upcoming rides"
@@ -34,7 +65,7 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
   * Empty state: "No notifications"
 * **Current challenge**
   * Name, description, `<progress>` bar
-  * Empty state: "You are not in a challenge yet" + Yes link
+  * Empty state: "You are not in a challenge yet" + link
 
 #### PHP
 * **Next ride**
@@ -56,6 +87,8 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 * **Add ride slot**
   * Day select, time (hour + minute selects), direction select
   * Submit + Reset buttons
+* **Rides list**
+  * Date and time of each ride
 
 #### JS
 * **Add ride slot**
@@ -72,12 +105,130 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 ### Driver – Requests
 
 #### HTML
-* **Page title**
-  * "Requests"
+* **Page title + description**
+* **Ride requests**
+  * Passenger picture (or first-letter circle), name, date, time, direction (Station → APU / APU → Station)
+  * Seats taken x / y chip, "Full" chip
+  * Accept (dark) / Decline (outline) buttons, Accept disabled when the ride is full
+  * Empty state: "No pending requests"
+* **Loyal ride requests**
+  * "Loyal" chip, every <day> · time, direction
+  * Approve / Decline buttons
+  * Empty state: "No pending loyal requests"
+* **Messages**
+  * Message after each action ("Request accepted.")
+  * Sunday: "Requests are closed" message, buttons disabled
+* **Footer note**
+  * "Requests close Saturday 11:59 PM"
+
+#### CSS
+* **Request list**
+  * Picture, info and buttons in one row (buttons under the info on phones)
+  * Chips, Accept / Decline button styles, disabled style
+  * Message box, centred footer note
 
 #### PHP
 * **Request list**
-  * Query Pending bookings on this driver's rides with passenger details
+  * Pending bookings on this driver's upcoming rides, sorted by date and time
+  * Confirmed seat count with LEFT JOIN + GROUP BY
+* **Accept / Decline handler** (POST at the top, before HTML)
+  * Checks the booking belongs to this driver, is still Pending and the ride hasn't happened
+  * Accept: Confirmed if a seat is left, otherwise Rejected ("ride is full")
+  * Decline: Rejected
+  * Prepared statements
+  * Redirect back after the update (Post/Redirect/Get)
+* **Loyal requests**
+  * Approve → Ongoing, Decline → Cancelled
+* **Notifications**
+  * `addNotification()` sends the passenger a personal notification after every action
+* **Booking window**
+  * Accept / Decline blocked on Sunday (`date('w')`)
+
+---
+
+### Driver – Challenges & Badges
+
+#### HTML
+* **Page title + description**
+* **Current challenge**
+  * Title, description, "Total CO2 saved x / y kg", progress bar
+  * Participants, end date, reward badge
+  * Join challenge button, or "Joined"
+  * Empty state: "No challenge running right now"
+* **Badges**
+  * "x / y unlocked" counter
+  * Each badge: icon, title, description
+  * Unlocked: "Unlocked" + date/time
+  * Locked: progress bar + "x / target", or "Challenge reward"
+
+#### CSS
+* **Current challenge**
+  * Label left / value right rows, full-width Join button, Joined style
+* **Badges**
+  * Icon left, text middle, status right
+  * Locked badges faded with a dashed border
+
+#### PHP
+* **Current challenge**
+  * Running challenge, shared total CO2 (only rides that already happened)
+  * Participant count, joined or not
+* **Join**
+  * POST handler, prepared statements, blocks duplicates and ended challenges
+  * New challengerID (CRnnnnnnnn), redirect back
+* **Badges**
+  * All badges for role All / Driver with achievedDate (LEFT JOIN user_badge)
+  * Driver stats: rides, CO2, passengers carried, full rides, full weeks, challenges joined
+* **Auto-award**
+  * Inserts into user_badge when a stat reaches the badge target, or when a joined challenge reaches its target
+
+---
+
+### Shared – Leaderboard (`sharedPages/leaderboard.php`)
+
+#### HTML
+* **Filter tabs**
+  * All / Passengers / Drivers (`?role=`)
+* **Ranked list**
+  * Rank circle, picture / initial, name, role chip, CO2 saved
+  * "(You)" on your own row, "Your rank: #x" under the list
+
+#### CSS
+* **Leaderboard**
+  * Tab bar with active tab
+  * Gold / silver / bronze circles for the top 3
+  * Highlighted "You" row
+  * Picture hidden on phones
+
+#### PHP
+* **Access**
+  * Passenger and Driver only (others go to their own dashboard), logged out → login
+* **Ranking**
+  * Total CO2 per user (passenger: own bookings, driver: bookings on their rides), completed rides only
+  * Users with 0 kg still listed, suspended users hidden
+  * Same CO2 = same rank (1, 2, 2, 4)
+  * Filter value checked before use
+
+---
+
+### Shared – Notifications (`sharedPages/notifications.php`)
+
+#### HTML
+* **Notification list**
+  * Title, "For you" / "Announcement" chip, description, date
+  * Red "new" dot on unseen items
+  * Empty state: "No notifications"
+
+#### CSS
+* **Notification list**
+  * Item style, new dot, thicker border for new items
+
+#### PHP
+* **Access**
+  * Passenger, Driver and Analytic (Admin → admin dashboard)
+* **List**
+  * Personal (userID = me) + target All + target = my role, newest first
+* **New dot**
+  * `lastSeenNoti` cookie stores the newest notification seen, updated on every visit
 
 ---
 
@@ -85,15 +236,11 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 
 ### Driver – Shared Layout (header, footer, menu)
 
-#### HTML
-* **Header**
-  * Logo box + "CPU." text
-  * Notification unread dot
-  * Profile picture instead of the user icon
-
 #### PHP
-* **Includes**
-  * Highlight the current page's tab
+* **Notification badge**
+  * Bell number is still a test value (3)
+* **Profile picture**
+  * Header still shows the first letter only
 
 ---
 
@@ -101,13 +248,17 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 
 #### HTML
 * **Statistics**
-  * Card + 3 empty chart divs (`rideChart`, `co2Chart`, `badgeChart`) — charts not drawn yet
+  * 3 chart divs are there, charts not drawn yet
 * **Current challenge**
   * Add "x / y kg" text, participants, end date
 
+#### CSS
+* **Layout**
+  * Link `driver.css` and use the card / row styles
+
 #### JS
 * **Statistics**
-  * Google Charts loader is linked — drawing code not written yet
+  * Google Charts loader is linked, drawing code not written yet
 
 ---
 
@@ -115,18 +266,12 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 
 #### HTML
 * **Rides list**
-  * Date, time and direction icons shown
   * Add seats x / y, status chip, Edit / Cancel buttons
   * Empty state: "No rides this week"
 
----
-
-### Driver – Requests
-
-#### HTML
-* **Request list**
-  * Passenger picture, name, date, time, direction icons, one form per row
-  * Hidden bookingID + Accept / Decline submit buttons
+#### CSS
+* **Layout**
+  * Link `driver.css`, style the form and ride items
 
 ---
 
@@ -134,41 +279,11 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 
 ### Driver – Shared Layout (header, footer, menu)
 
-#### HTML
-* **Mobile menu**
-  * ☰ button
-  * Dropdown: 4 tabs + Profile + Logout
-* **Footer**
-  * "© CPU - Carpooling University"
-
-#### CSS
-* **Stylesheet**
-  * Driver stylesheet linked on every driver page
-* **Header**
-  * Flex layout: logo left, tabs centre, icons right
-  * Active tab style (dark pill, white text)
-  * Unread dot position on the notification icon
-* **Layout**
-  * `.pageContainer`: fixed 720px column, centred, page scrolls
-  * `.contentContainer` / `.boxContainer`: card style (border, radius, padding)
-  * `.boxToLeft` / `.boxToRight`: label left, value right
-* **Mobile**
-  * Hide tabs below mobile width, show ☰ button
-  * Dropdown box style + active item
-
-#### JS
-* **Mobile menu**
-  * Toggle dropdown open / close on ☰ click
-  * Close dropdown when clicking outside it
-
 #### PHP
-* **Access control**
-  * Redirect to login if no session, redirect if role ≠ Driver
+* **Verification**
   * Show "Awaiting admin verification" if verifyStatus ≠ Approved
-* **Includes**
-  * Shared footer include
-* **Notification dot**
-  * Compare newest notification date with the last-seen cookie
+* **Notification badge**
+  * Count notifications newer than the `lastSeenNoti` cookie (shared include for every page)
 
 ---
 
@@ -192,15 +307,14 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
   * Pie row with flexbox, equal widths, gap
   * Stack pies on narrow screens
 * **Next ride / Current challenge**
-  * Label–value rows
-  * Progress bar style
+  * Label–value rows, progress bar
 * **Latest notifications**
   * Item style (title bold, description grey, date right)
 
 #### JS
 * **Statistics**
   * `google.charts.load` + `setOnLoadCallback`
-  * drawPie() helper (no slice text, no legend, dark + light grey colours)
+  * drawPie() helper
   * Draw the 3 pies from PHP data
   * Redraw on window resize
 
@@ -213,6 +327,7 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 * **Current challenge**
   * Show the running challenge even if the driver hasn't joined (with a Join link)
   * Participant count from challenger
+  * Count only rides that already happened (same as the Challenges page)
 
 ---
 
@@ -245,6 +360,7 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 * **Week tabs**
   * Switch week (or reload with ?week=this / next)
 * **Add ride slot**
+  * Day dropdown dates for next week's Monday–Friday
   * "Use timetable": pickup = class start − travel duration (To APU only)
 * **Edit / Cancel**
   * Open / close edit form, prefill values
@@ -267,92 +383,18 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 * **Edit ride**
   * Allow only if ≥ 48 hours before departure
   * Update ride
-  * Insert notification for each confirmed passenger
+  * Notify each confirmed passenger (`addNotification()`)
 * **Cancel ride**
-  * Set all its bookings to Cancelled (add 'Cancelled' to booking.status ENUM first)
+  * Set all its bookings to Cancelled
   * Notify confirmed passengers
 
 ---
 
 ### Driver – Requests
 
-#### HTML
-* **Page title**
-  * Short description
-* **Request list**
-  * "Loyal" chip for loyal ride requests
-  * Empty state: "No pending requests"
-  * Default picture when profilePicturePath is NULL
-* **Footer note**
-  * "Requests close Saturday 11:59 PM" centred at the bottom
-
-#### CSS
-* **Request list**
-  * Item layout (picture, text, buttons on the right)
-  * Accept dark button, Decline outline button
-* **Footer note**
-  * Centred, grey text
-
 #### JS
 * **Request list** (optional)
   * Accept / Decline without page reload using fetch()
-  * Remove the item from the list after action
-
-#### PHP
-* **Request list**
-  * Only next week's rides, sorted by date and time
-  * Pending loyal requests for this driver
-* **Accept / Decline handler** (POST at top of page, before HTML)
-  * Check the booking belongs to this driver (JOIN ride … AND driverID = ?)
-  * Accept: seats left = maxSeat − confirmed → Confirmed, else Rejected ("Ride is full")
-  * Decline: set Rejected
-  * Only update when status is still Pending
-  * Redirect back after update (Post/Redirect/Get)
-* **Loyal request**
-  * Approve → Ongoing, Decline → Cancelled
-* **Booking window**
-  * Block Accept / Decline outside Monday 00:00 – Saturday 23:59
-
----
-
-### Driver – Challenges & Badges
-
-#### HTML
-* **Page title**
-  * "Challenges & Badges" + description
-* **Current challenge**
-  * Title, description, progress bar, "x / y kg", participants, end date
-  * Join button (or "Joined" state)
-* **Badges**
-  * "x / y unlocked" counter
-  * Each badge: icon, title, description
-  * Right side: "Unlocked" + date/time, or progress bar + "x / y"
-
-#### CSS
-* **Current challenge**
-  * Progress bar, Joined button state
-* **Badges**
-  * Steam-style row (icon left, text middle, status right)
-  * Locked badges greyed out (opacity)
-
-#### JS
-* **Current challenge**
-  * Set progress bar width from percentage
-* **Badges**
-  * Set each locked badge's progress bar width
-
-#### PHP
-* **Current challenge**
-  * Running challenge + shared total CO2
-  * Check if this driver already joined
-* **Join**
-  * Insert into challenger (block duplicates)
-* **Badges**
-  * All badges for role All / Driver
-  * Unlocked ones from user_badge with achievedDate
-  * Locked progress = driver's value vs badge target
-* **Auto-award**
-  * When a value reaches a badge target, insert into user_badge
 
 ---
 
@@ -389,39 +431,3 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
   * Add / edit / delete slots
 * **Travel duration**
   * Save (DB column or cookie — decide)
-
----
-
-### Driver – Leaderboard
-
-#### HTML
-* **Leaderboard**
-  * Filter tabs: All / Passengers / Drivers
-  * Ranked list (rank, name, CO2 saved), "You" row highlighted
-
-#### CSS
-* **Leaderboard**
-  * Rank circle, highlighted row border
-
-#### PHP
-* **Leaderboard**
-  * Rank users by total CO2 saved, filtered by role
-  * Find this driver's own rank
-
----
-
-### Driver – Notifications
-
-#### HTML
-* **Notification list**
-  * Title, description, date, "new" dot
-
-#### CSS
-* **Notification list**
-  * Item style, dot style
-
-#### PHP
-* **Notification list**
-  * Admin posts (All / Driver) + personal alerts (userID = this driver), newest first
-  * Mark items newer than the last-seen cookie as new
-  * Update the last-seen cookie after viewing

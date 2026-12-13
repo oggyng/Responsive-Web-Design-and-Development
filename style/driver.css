@@ -8,7 +8,6 @@
     margin: 0;
     font-family: var(--font-title);
     font-size: 2.2rem;
-    font-weight: 600;
     color: var(--heading);
 }
 
@@ -30,7 +29,6 @@
     margin: 0 0 14px;
     font-family: var(--font-title);
     font-size: 1.4rem;
-    font-weight: 600;
     color: var(--heading);
 }
 
@@ -50,46 +48,40 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    min-width: 0;
 }
 
 .boxToRight {
-    flex-shrink: 0;
     text-align: right;
 }
 
 progress {
-    -webkit-appearance: none;
-    appearance: none;
-    display: block;
     width: 100%;
     height: 10px;
-    border: none;
-    border-radius: 999px;
+    accent-color: var(--text);
+}
+
+.emptyNote {
+    margin: 6px 0 0;
+    color: var(--sub);
+}
+
+.flashMsg {
+    margin: 0 0 18px;
+    padding: 12px 16px;
+    color: var(--heading);
     background-color: var(--card-accent-bg);
-    overflow: hidden;
+    border: 2px solid var(--header-border);
+    border-radius: 12px;
 }
 
-progress::-webkit-progress-bar {
-    background-color: var(--card-accent-bg);
-    border-radius: 999px;
-}
-
-progress::-webkit-progress-value {
-    background-color: var(--text);
-    border-radius: 999px;
-}
-
-progress::-moz-progress-bar {
-    background-color: var(--text);
-    border-radius: 999px;
+.flashMsg.closed {
+    border-style: dashed;
 }
 
 .challengeBox h4 {
     margin: 0 0 6px;
     font-family: var(--font-title);
     font-size: 1.15rem;
-    font-weight: 600;
     color: var(--heading);
 }
 
@@ -122,7 +114,7 @@ progress::-moz-progress-bar {
 }
 
 .rewardBadge {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 8px;
 }
@@ -130,7 +122,6 @@ progress::-moz-progress-bar {
 .rewardBadge img {
     width: 28px;
     height: 28px;
-    object-fit: contain;
 }
 
 .challengeBox form {
@@ -148,24 +139,11 @@ progress::-moz-progress-bar {
     background-color: var(--hero-btn-hover-bg);
     border: 2px solid var(--hero-btn-hover-bg);
     border-radius: 12px;
-    box-shadow: 0 4px 0 var(--hero-btn-hover-shadow);
     cursor: pointer;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .joinBtn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 0 var(--hero-btn-hover-shadow);
-}
-
-.joinBtn:active {
-    transform: translateY(3px);
-    box-shadow: 0 1px 0 var(--hero-btn-hover-shadow);
-}
-
-.joinBtn:focus-visible {
-    outline: 3px solid var(--header-border);
-    outline-offset: 3px;
+    background-color: var(--text);
 }
 
 .joinBtn.joined,
@@ -173,8 +151,6 @@ progress::-moz-progress-bar {
     color: var(--sub);
     background-color: var(--card-chip-bg);
     border-color: var(--header-border);
-    box-shadow: none;
-    transform: none;
     cursor: default;
 }
 
@@ -195,17 +171,14 @@ progress::-moz-progress-bar {
 }
 
 .badgeIcon {
-    flex-shrink: 0;
     width: 56px;
     height: 56px;
-    object-fit: contain;
     background-color: var(--card-bg);
     border: 2px solid var(--header-border);
     border-radius: 12px;
 }
 
 .badgeText {
-    min-width: 0;
     color: var(--sub);
     line-height: 1.3;
 }
@@ -248,8 +221,220 @@ progress::-moz-progress-bar {
     opacity: 0.45;
 }
 
-.badgeBox.locked .badgeIcon {
-    filter: grayscale(1);
+.reqRow .boxToLeft {
+    align-items: flex-start;
+}
+
+.reqPicture,
+.rankPicture {
+    width: 48px;
+    height: 48px;
+    border: 2px solid var(--header-border);
+    border-radius: 50%;
+}
+
+.reqInitial,
+.rankInitial {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-title);
+    font-size: 1.3rem;
+    color: var(--heading);
+    background-color: var(--card-accent-bg);
+}
+
+.reqInfo {
+    color: var(--sub);
+    line-height: 1.45;
+}
+
+.reqInfo h4 {
+    margin: 0 0 2px;
+    font-size: 1.15rem;
+    color: var(--heading);
+}
+
+.seatChip,
+.loyalChip,
+.roleChip,
+.notiChip {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 1px 10px;
+    font-size: 0.9rem;
+    color: var(--heading);
+    background-color: var(--card-accent-bg);
+    border-radius: 999px;
+}
+
+.seatChip.full {
+    color: var(--hero-btn-hover-text);
+    background-color: var(--sub);
+}
+
+.loyalChip {
+    margin: 0 0 0 6px;
+}
+
+.reqActions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+}
+
+.acceptBtn,
+.declineBtn {
+    min-width: 104px;
+    padding: 8px 16px;
+    font-family: "Patrick Hand", cursive;
+    font-size: 1.05rem;
+    border: 2px solid var(--hero-btn-hover-bg);
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.acceptBtn {
+    color: var(--hero-btn-hover-text);
+    background-color: var(--hero-btn-hover-bg);
+}
+
+.declineBtn {
+    color: var(--heading);
+    background-color: transparent;
+}
+
+.acceptBtn:hover {
+    background-color: var(--text);
+}
+
+.declineBtn:hover {
+    background-color: var(--card-accent-bg);
+}
+
+.acceptBtn:disabled,
+.declineBtn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.closeNote {
+    margin: 6px 0 0;
+    text-align: center;
+    color: var(--sub);
+}
+
+.tabContainer {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 18px;
+    padding: 6px;
+    background-color: var(--card-bg);
+    border: 2px solid var(--header-border);
+    border-radius: 14px;
+}
+
+.tabBtn {
+    flex: 1;
+    padding: 8px 12px;
+    text-align: center;
+    text-decoration: none;
+    font-size: 1.1rem;
+    color: var(--heading);
+    border-radius: 10px;
+}
+
+.tabBtn:hover {
+    background-color: var(--card-accent-bg);
+}
+
+.tabBtn.active,
+.tabBtn.active:hover {
+    color: var(--hero-btn-hover-text);
+    background-color: var(--hero-btn-hover-bg);
+}
+
+.rankRow h4 {
+    margin: 0;
+    font-size: 1.15rem;
+    color: var(--heading);
+}
+
+.rankRow .boxToRight {
+    font-size: 1.1rem;
+    color: var(--heading);
+}
+
+.rankCircle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    font-family: var(--font-title);
+    color: var(--heading);
+    border: 2px solid var(--header-border);
+    border-radius: 50%;
+}
+
+.rank1 {
+    background-color: #f6d860;
+}
+
+.rank2 {
+    background-color: #d9dde3;
+}
+
+.rank3 {
+    background-color: #e6b98c;
+}
+
+.rank1,
+.rank2,
+.rank3 {
+    color: #2b3a2a;
+}
+
+.isMe {
+    border-width: 3px;
+    border-color: var(--text);
+    background-color: var(--card-accent-bg);
+}
+
+.myRank {
+    margin: 16px 0 0;
+    text-align: center;
+    font-size: 1.1rem;
+    color: var(--heading);
+}
+
+.notiBox h4 {
+    margin: 0 0 2px;
+    font-size: 1.15rem;
+    color: var(--heading);
+}
+
+.notiBox .boxToLeft {
+    display: block;
+    color: var(--sub);
+}
+
+.notiBox .boxToRight {
+    color: var(--sub);
+}
+
+.notiBox.isNew {
+    border-width: 3px;
+}
+
+.newDot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 8px;
+    background-color: #e05a47;
+    border-radius: 50%;
 }
 
 @media (max-width: 600px) {
@@ -286,10 +471,31 @@ progress::-moz-progress-bar {
     .infoRow {
         font-size: 1rem;
     }
-}
 
-@media (prefers-reduced-motion: reduce) {
-    .joinBtn {
-        transition: none;
+    .reqRow {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .reqActions {
+        flex-direction: row;
+    }
+
+    .acceptBtn,
+    .declineBtn {
+        flex: 1;
+    }
+
+    .rankPicture {
+        display: none;
+    }
+
+    .notiBox {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .notiBox .boxToRight {
+        text-align: left;
     }
 }

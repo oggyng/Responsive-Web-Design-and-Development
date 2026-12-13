@@ -1,7 +1,7 @@
 <?php
     session_start();
 
-    if(($_SESSION['role'] ?? '') != 'Driver'){
+    if(!isset($_SESSION['role']) || $_SESSION['role'] != 'Driver'){
         header('Location: ../login.php');
         exit;
     }
@@ -10,34 +10,50 @@
 
     $userID = $_SESSION['userID'];
 
-    $totalCO2 = "(SELECT ROUND(COALESCE(SUM(s.distance * st.co2KgPerKm),0),2)
-                    FROM booking bk
-                    JOIN ride r ON r.rideID = bk.rideID
-                    JOIN station s ON s.stationID = r.stationID
-                    JOIN setting st ON st.settingID = 'SET01'
-                    WHERE bk.status = 'Confirmed'
-                    AND TIMESTAMP(r.departureDate, r.arrivalLeavingTime) BETWEEN c.startDate AND c.endDate
-                    AND TIMESTAMP(r.departureDate, r.arrivalLeavingTime) <= NOW())";
+    function newID($conn, $table, $column, $prefix, $digits){
+        $resultLast = mysqli_query($conn, "SELECT MAX({$column}) AS lastID FROM {$table}");
+        $last = mysqli_fetch_assoc($resultLast)['lastID'];
+        if($last == null){
+            $number = 1;
+        }
+        else{
+            $number = (int)substr($last, strlen($prefix)) + 1;
+        }
+        return $prefix . str_pad($number, $digits, '0', STR_PAD_LEFT);
+    }
 
-    if($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['join'])){
-        $challengeID = $_POST['challengeID'] ?? '';
+    function challengeTotal($conn, $startDate, $endDate){
+        $queryTotal = "SELECT ROUND(COALESCE(SUM(s.distance * st.co2KgPerKm),0),2) AS total
+                        FROM booking b
+                        JOIN ride r ON r.rideID = b.rideID
+                        JOIN station s ON s.stationID = r.stationID
+                        JOIN setting st ON st.settingID = 'SET01'
+                        WHERE b.status = 'Confirmed'
+                        AND TIMESTAMP(r.departureDate, r.arrivalLeavingTime) BETWEEN '{$startDate}' AND '{$endDate}'
+                        AND TIMESTAMP(r.departureDate, r.arrivalLeavingTime) <= NOW();
+                        ";
+        $resultTotal = mysqli_query($conn, $queryTotal);
+        return mysqli_fetch_assoc($resultTotal)['total'];
+    }
+
+    if($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['join']) && isset($_POST['challengeID'])){
+        $challengeID = $_POST['challengeID'];
 
         $stmt = mysqli_prepare($conn, "SELECT challengeID FROM challenge WHERE challengeID = ? AND NOW() BETWEEN startDate AND endDate");
         mysqli_stmt_bind_param($stmt, "s", $challengeID);
         mysqli_stmt_execute($stmt);
-        $running = mysqli_num_rows(mysqli_stmt_get_result($stmt)) > 0;
+        $resultRunning = mysqli_stmt_get_result($stmt);
 
         $stmt = mysqli_prepare($conn, "SELECT challengerID FROM challenger WHERE challengeID = ? AND userID = ?");
         mysqli_stmt_bind_param($stmt, "ss", $challengeID, $userID);
         mysqli_stmt_execute($stmt);
-        $joined = mysqli_num_rows(mysqli_stmt_get_result($stmt)) > 0;
+        $resultJoined = mysqli_stmt_get_result($stmt);
 
-        if($running && !$joined){
-            $last = mysqli_fetch_assoc(mysqli_query($conn, "SELECT MAX(challengerID) AS lastID FROM challenger"))['lastID'];
-            $newID = 'CR' . str_pad(((int)substr($last ?? 'CR0', 2)) + 1, 8, '0', STR_PAD_LEFT);
+        if(mysqli_num_rows($resultRunning) > 0 && mysqli_num_rows($resultJoined) == 0){
+            $challengerID = newID($conn, 'challenger', 'challengerID', 'CR', 8);
 
             $stmt = mysqli_prepare($conn, "INSERT INTO challenger (challengerID, challengeID, userID) VALUES (?, ?, ?)");
-            mysqli_stmt_bind_param($stmt, "sss", $newID, $challengeID, $userID);
+            mysqli_stmt_bind_param($stmt, "sss", $challengerID, $challengeID, $userID);
             mysqli_stmt_execute($stmt);
         }
 
@@ -45,72 +61,91 @@
         exit;
     }
 
+    $stats = [];
     $past = "TIMESTAMP(r.departureDate, r.arrivalLeavingTime) <= NOW()";
 
-    $queryStats = "SELECT
-                    (SELECT COUNT(DISTINCT r.rideID) FROM ride r
-                        JOIN booking b ON b.rideID = r.rideID AND b.status = 'Confirmed'
-                        WHERE r.driverID = '{$userID}' AND {$past}) AS Rides,
+    $queryRides = "SELECT COUNT(DISTINCT r.rideID) AS total
+                    FROM ride r
+                    JOIN booking b ON b.rideID = r.rideID AND b.status = 'Confirmed'
+                    WHERE r.driverID = '{$userID}' AND {$past};
+                    ";
+    $stats['Rides'] = mysqli_fetch_assoc(mysqli_query($conn, $queryRides))['total'];
 
-                    (SELECT ROUND(COALESCE(SUM(s.distance * st.co2KgPerKm),0),2) FROM ride r
-                        JOIN booking b ON b.rideID = r.rideID AND b.status = 'Confirmed'
-                        JOIN station s ON s.stationID = r.stationID
-                        JOIN setting st ON st.settingID = 'SET01'
-                        WHERE r.driverID = '{$userID}' AND {$past}) AS CO2,
+    $queryCO2 = "SELECT ROUND(COALESCE(SUM(s.distance * st.co2KgPerKm),0),2) AS total, COUNT(b.bookingID) AS passengers
+                    FROM ride r
+                    JOIN booking b ON b.rideID = r.rideID AND b.status = 'Confirmed'
+                    JOIN station s ON s.stationID = r.stationID
+                    JOIN setting st ON st.settingID = 'SET01'
+                    WHERE r.driverID = '{$userID}' AND {$past};
+                    ";
+    $rowCO2 = mysqli_fetch_assoc(mysqli_query($conn, $queryCO2));
+    $stats['CO2'] = $rowCO2['total'];
+    $stats['Passengers'] = $rowCO2['passengers'];
 
-                    (SELECT COUNT(b.bookingID) FROM ride r
-                        JOIN booking b ON b.rideID = r.rideID AND b.status = 'Confirmed'
-                        WHERE r.driverID = '{$userID}' AND {$past}) AS Passengers,
-
-                    (SELECT COUNT(*) FROM (
-                        SELECT r.rideID FROM ride r
+    $queryPastRides = "SELECT r.rideID, COUNT(b.bookingID) AS booked, d.maxSeat
+                        FROM ride r
                         JOIN booking b ON b.rideID = r.rideID AND b.status = 'Confirmed'
                         JOIN driver d ON d.userID = r.driverID
                         WHERE r.driverID = '{$userID}' AND {$past}
-                        GROUP BY r.rideID
-                        HAVING COUNT(b.bookingID) >= MAX(d.maxSeat)) fullRides) AS FullRide,
+                        GROUP BY r.rideID;
+                        ";
+    $resultPastRides = mysqli_query($conn, $queryPastRides);
+    $stats['FullRide'] = 0;
+    while($row = mysqli_fetch_assoc($resultPastRides)){
+        if($row['booked'] >= $row['maxSeat']){
+            $stats['FullRide']++;
+        }
+    }
 
-                    (SELECT COUNT(*) FROM (
-                        SELECT YEARWEEK(r.departureDate, 1) FROM ride r
-                        JOIN booking b ON b.rideID = r.rideID AND b.status = 'Confirmed'
-                        WHERE r.driverID = '{$userID}' AND {$past} AND WEEKDAY(r.departureDate) < 5
-                        GROUP BY YEARWEEK(r.departureDate, 1)
-                        HAVING COUNT(DISTINCT r.departureDate) = 5) weeks) AS FullWeek,
-
-                    (SELECT COUNT(*) FROM challenger WHERE userID = '{$userID}') AS Challenges;
+    $queryWeeks = "SELECT DATE_FORMAT(r.departureDate, '%x-%v') AS week, COUNT(DISTINCT r.departureDate) AS days
+                    FROM ride r
+                    JOIN booking b ON b.rideID = r.rideID AND b.status = 'Confirmed'
+                    WHERE r.driverID = '{$userID}' AND {$past}
+                    GROUP BY week;
                     ";
-    $stats = mysqli_fetch_assoc(mysqli_query($conn, $queryStats));
+    $resultWeeks = mysqli_query($conn, $queryWeeks);
+    $stats['FullWeek'] = 0;
+    while($row = mysqli_fetch_assoc($resultWeeks)){
+        if($row['days'] == 5){
+            $stats['FullWeek']++;
+        }
+    }
 
-    $queryChallengeDone = "SELECT c.badgeID, c.target, {$totalCO2} AS total
+    $queryJoinedCount = "SELECT COUNT(challengerID) AS total FROM challenger WHERE userID = '{$userID}';";
+    $stats['Challenges'] = mysqli_fetch_assoc(mysqli_query($conn, $queryJoinedCount))['total'];
+
+    $queryMyChallenges = "SELECT c.badgeID, c.target, c.startDate, c.endDate
                             FROM challenge c
                             JOIN challenger ch ON ch.challengeID = c.challengeID
                             WHERE ch.userID = '{$userID}';
                             ";
-    $resultChallengeDone = mysqli_query($conn, $queryChallengeDone);
+    $resultMyChallenges = mysqli_query($conn, $queryMyChallenges);
     $challengeBadges = [];
-    while($row = mysqli_fetch_assoc($resultChallengeDone)){
-        if($row['total'] >= $row['target']){
-            $challengeBadges[] = $row['badgeID'];
+    while($row = mysqli_fetch_assoc($resultMyChallenges)){
+        if(challengeTotal($conn, $row['startDate'], $row['endDate']) >= $row['target']){
+            $challengeBadges[$row['badgeID']] = true;
         }
     }
 
-    $queryNotOwned = "SELECT b.badgeID, b.type, b.target FROM badge b
-                        WHERE b.role IN ('All', 'Driver')
-                        AND b.badgeID NOT IN (SELECT badgeID FROM user_badge WHERE userID = '{$userID}');
-                        ";
-    $resultNotOwned = mysqli_query($conn, $queryNotOwned);
-    while($row = mysqli_fetch_assoc($resultNotOwned)){
-        if($row['type'] == 'Challenge'){
-            $reached = in_array($row['badgeID'], $challengeBadges);
-        }
-        else{
-            $reached = $stats[$row['type']] >= $row['target'];
-        }
+    $queryAward = "SELECT b.badgeID, b.type, b.target, ub.collectedID
+                    FROM badge b
+                    LEFT JOIN user_badge ub ON ub.badgeID = b.badgeID AND ub.userID = '{$userID}'
+                    WHERE b.role = 'All' OR b.role = 'Driver';
+                    ";
+    $resultAward = mysqli_query($conn, $queryAward);
+    while($row = mysqli_fetch_assoc($resultAward)){
+        if($row['collectedID'] == null){
+            if($row['type'] == 'Challenge'){
+                $reached = isset($challengeBadges[$row['badgeID']]);
+            }
+            else{
+                $reached = $stats[$row['type']] >= $row['target'];
+            }
 
-        if($reached){
-            $last = mysqli_fetch_assoc(mysqli_query($conn, "SELECT MAX(collectedID) AS lastID FROM user_badge"))['lastID'];
-            $newID = 'CB' . str_pad(((int)substr($last ?? 'CB0', 2)) + 1, 8, '0', STR_PAD_LEFT);
-            mysqli_query($conn, "INSERT INTO user_badge (collectedID, userID, badgeID, achievedDate) VALUES ('{$newID}', '{$userID}', '{$row['badgeID']}', NOW())");
+            if($reached){
+                $collectedID = newID($conn, 'user_badge', 'collectedID', 'CB', 8);
+                mysqli_query($conn, "INSERT INTO user_badge (collectedID, userID, badgeID, achievedDate) VALUES ('{$collectedID}', '{$userID}', '{$row['badgeID']}', NOW())");
+            }
         }
     }
 
@@ -118,24 +153,21 @@
     $pageTitle    = 'Challenges & Badges';
     $activePage   = 'challenges';
     $unreadCount  = 3;
-    $extraCss = ['style/driver.css'];
+    $extraCss     = ['style/driver.css'];
 
     include '../includes/head.php';
     include '../includes/header.php';
 ?>
 
-<main>
+<main class="role-main">
     <div class="pageContainer">
         <h1>Challenges & Badges</h1>
-        <p>Join a challenge with everyone and collect badges as you carpool</p>
+        <p class="pageDesc">Join a challenge with everyone and collect badges as you carpool</p>
 
         <div class="contentContainer">
             <h2>Current challenge</h2>
             <?php
-                $queryChallenge = "SELECT c.challengeID, c.name, c.description, c.target, c.endDate, b.name AS badgeName, b.iconPath,
-                                    (SELECT COUNT(*) FROM challenger x WHERE x.challengeID = c.challengeID) AS participants,
-                                    (SELECT COUNT(*) FROM challenger x WHERE x.challengeID = c.challengeID AND x.userID = '{$userID}') AS joined,
-                                    {$totalCO2} AS total
+                $queryChallenge = "SELECT c.challengeID, c.name, c.description, c.target, c.startDate, c.endDate, b.name AS badgeName, b.iconPath
                                     FROM challenge c
                                     JOIN badge b ON b.badgeID = c.badgeID
                                     WHERE NOW() BETWEEN c.startDate AND c.endDate
@@ -147,11 +179,19 @@
                 if(mysqli_num_rows($resultChallenge)>0){
                     $row = mysqli_fetch_assoc($resultChallenge);
 
+                    $total = challengeTotal($conn, $row['startDate'], $row['endDate']);
+
+                    $queryPeople = "SELECT COUNT(challengerID) AS participants FROM challenger WHERE challengeID = '{$row['challengeID']}';";
+                    $participants = mysqli_fetch_assoc(mysqli_query($conn, $queryPeople))['participants'];
+
+                    $queryJoined = "SELECT challengerID FROM challenger WHERE challengeID = '{$row['challengeID']}' AND userID = '{$userID}';";
+                    $joined = mysqli_num_rows(mysqli_query($conn, $queryJoined));
+
                     $name = htmlspecialchars($row['name']);
                     $description = htmlspecialchars($row['description']);
-                    $endDate = date('d/m/Y', strtotime($row['endDate']));
+                    $endDate = date_format(date_create($row['endDate']), 'd/m/Y');
 
-                    if($row['joined'] > 0){
+                    if($joined > 0){
                         $joinButton = "<button type='button' class='joinBtn joined' disabled>Joined</button>";
                     }
                     else{
@@ -163,24 +203,31 @@
                     }
 
                     echo
-                    "<div class='boxContainer challengeBox'>
-                        <div class='boxToLeft'>
-                            <h4>{$name}</h4>
-                            {$description}<br>
-                            <progress value='{$row['total']}' max='{$row['target']}'></progress><br>
-                            {$row['total']} / {$row['target']} kg CO2 saved together<br>
-                            {$row['participants']} participants<br>
-                            Ends on {$endDate}<br>
-                            Reward: {$row['badgeName']}
+                    "<div class='challengeBox'>
+                        <h4>{$name}</h4>
+                        <p class='challengeDesc'>{$description}</p>
+                        <div class='infoRow'>
+                            <span>Total CO2 saved (all participants)</span>
+                            <b>{$total} / {$row['target']} kg</b>
                         </div>
-                        <div class='boxToRight'>
-                            <img src='../{$row['iconPath']}' class='badgeIcon' alt='{$row['badgeName']}'><br>
-                            {$joinButton}
+                        <progress value='{$total}' max='{$row['target']}'></progress>
+                        <div class='infoRow'>
+                            <span>Participants</span>
+                            <b>{$participants}</b>
                         </div>
+                        <div class='infoRow'>
+                            <span>Ends</span>
+                            <b>{$endDate}</b>
+                        </div>
+                        <div class='infoRow'>
+                            <span>Reward</span>
+                            <b class='rewardBadge'><img src='../{$row['iconPath']}' alt=''>{$row['badgeName']}</b>
+                        </div>
+                        {$joinButton}
                     </div>";
                 }
                 else{
-                    echo "No challenge running right now, check back later";
+                    echo "<p class='emptyNote'>No challenge running right now, check back later</p>";
                 }
             ?>
         </div>
@@ -190,8 +237,8 @@
                 $queryBadge = "SELECT b.badgeID, b.name, b.description, b.type, b.iconPath, b.target, ub.achievedDate
                                 FROM badge b
                                 LEFT JOIN user_badge ub ON ub.badgeID = b.badgeID AND ub.userID = '{$userID}'
-                                WHERE b.role IN ('All', 'Driver')
-                                ORDER BY ub.achievedDate IS NULL, ub.achievedDate DESC, b.badgeID ASC;
+                                WHERE b.role = 'All' OR b.role = 'Driver'
+                                ORDER BY ub.achievedDate DESC, b.badgeID ASC;
                                 ";
                 $resultBadge = mysqli_query($conn, $queryBadge);
 
@@ -205,7 +252,7 @@
                 }
                 $totalBadges = count($badges);
 
-                echo "<h2>Badges <span class='badgeCount'>{$unlocked} / {$totalBadges} unlocked</span></h2>";
+                echo "<div class='sectionHead'><h2>Badges</h2><span class='badgeCount'>{$unlocked} / {$totalBadges} unlocked</span></div>";
 
                 if($totalBadges>0){
                     foreach($badges as $row){
@@ -214,20 +261,20 @@
 
                         if($row['achievedDate'] != null){
                             $boxClass = 'boxContainer badgeBox';
-                            $status = "Unlocked<br>" . date('d/m/Y H:i', strtotime($row['achievedDate']));
+                            $status = "<b>Unlocked</b><small>" . date_format(date_create($row['achievedDate']), 'd/m/Y H:i') . "</small>";
                         }
                         else{
                             $boxClass = 'boxContainer badgeBox locked';
 
                             if($row['type'] == 'Challenge'){
-                                $status = "Challenge reward";
+                                $status = "<small>Challenge reward</small>";
                             }
                             else{
                                 $value = $stats[$row['type']];
                                 if($value > $row['target']){
                                     $value = $row['target'];
                                 }
-                                $status = "<progress value='{$value}' max='{$row['target']}'></progress><br>{$value} / {$row['target']}";
+                                $status = "<progress value='{$value}' max='{$row['target']}'></progress><small>{$value} / {$row['target']}</small>";
                             }
                         }
 
@@ -235,7 +282,7 @@
                         "<div class='{$boxClass}'>
                             <div class='boxToLeft'>
                                 <img src='../{$row['iconPath']}' class='badgeIcon' alt=''>
-                                <div>
+                                <div class='badgeText'>
                                     <h4>{$name}</h4>
                                     {$description}
                                 </div>
@@ -247,7 +294,7 @@
                     }
                 }
                 else{
-                    echo "No badges yet";
+                    echo "<p class='emptyNote'>No badges yet</p>";
                 }
             ?>
         </div>

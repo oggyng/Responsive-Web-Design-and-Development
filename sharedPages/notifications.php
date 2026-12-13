@@ -2,13 +2,11 @@
     // shared page (Passenger + Driver + Analytic)
     session_start();
 
-    // not logged in -> back to login
-    if(empty($_SESSION['role'])){
+    if(!isset($_SESSION['role'])){
         header('Location: ../login.php');
         exit;
     }
 
-    // admin posts the notifications, so admin goes back to the admin dashboard
     if($_SESSION['role'] == 'Admin'){
         header('Location: ../admin/dashboard.php');
         exit;
@@ -25,9 +23,10 @@
                     ";
     $resultNoti = mysqli_query($conn, $queryNoti);
 
-    // last notification I have seen (saved in a cookie)
-    // IDs are N0000001, N0000002 ... so a bigger ID = newer
-    $lastSeen = $_COOKIE['lastSeenNoti'] ?? '';
+    $lastSeen = '';
+    if(isset($_COOKIE['lastSeenNoti'])){
+        $lastSeen = $_COOKIE['lastSeenNoti'];
+    }
 
     $notifications = [];
     $newest = $lastSeen;
@@ -38,22 +37,22 @@
         }
     }
 
-    // remember the newest one for next time (30 days), must be before any HTML
     setcookie('lastSeenNoti', $newest, time() + (86400 * 30), '/');
 
-    $requiredRole = $_SESSION['role'];  // use the user's own role so auth.php lets them in
+    $requiredRole = $_SESSION['role'];
     $pageTitle    = 'Notifications';
-    $activePage   = '';                 // not one of the tabs
-    $unreadCount  = 0;                  // I am reading them now, so no badge on this page
+    $activePage   = '';
+    $unreadCount  = 0;
+    $extraCss     = ['style/driver.css'];
 
     include '../includes/head.php';
     include '../includes/header.php';
 ?>
 
-<main>
+<main class="role-main">
     <div class="pageContainer">
         <h1>Notifications</h1>
-        <p>Announcements from the admin and updates about your rides</p>
+        <p class="pageDesc">Announcements from the admin and updates about your rides</p>
 
         <div class="contentContainer">
             <?php
@@ -70,7 +69,6 @@
                             $boxClass = 'boxContainer notiBox';
                         }
 
-                        // target is empty when it was sent only to me
                         if($row['target'] == null){
                             $type = "<span class='notiChip'>For you</span>";
                         }
@@ -80,7 +78,7 @@
 
                         $topic = htmlspecialchars($row['topic']);
                         $description = htmlspecialchars($row['description']);
-                        $date = date('d/m/Y', strtotime($row['publishedDate']));
+                        $date = date_format(date_create($row['publishedDate']), 'd/m/Y');
 
                         echo
                         "<div class='{$boxClass}'>
