@@ -122,7 +122,6 @@
     $pageTitle    = 'Requests';
     $activePage   = 'requests';
     $extraCss     = ['style/driver.css'];
-    $unreadCount  = 3;
 
     include '../includes/head.php';
     include '../includes/header.php';

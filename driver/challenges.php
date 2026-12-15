@@ -152,7 +152,6 @@
     $requiredRole = 'Driver';
     $pageTitle    = 'Challenges & Badges';
     $activePage   = 'challenges';
-    $unreadCount  = 3;
     $extraCss     = ['style/driver.css'];
 
     include '../includes/head.php';

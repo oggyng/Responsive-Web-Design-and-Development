@@ -13,6 +13,18 @@ $base = '../';
 
 $allowedRoles = ['Passenger', 'Driver', 'Admin', 'Analytic'];
 
+if (isset($sharedRoles)) {
+    if (empty($_SESSION['role'])) {
+        header('Location: ' . $base . 'login.php');
+        exit;
+    }
+    if (!in_array($_SESSION['role'], $sharedRoles, true)) {
+        header('Location: ' . $base . strtolower($_SESSION['role']) . '/dashboard.php');
+        exit;
+    }
+    $requiredRole = $_SESSION['role'];   // so header.php shows this user's own menu
+}
+
 if (!isset($requiredRole) || !in_array($requiredRole, $allowedRoles, true)) {
     http_response_code(500);
     exit('Page setup error: set $requiredRole (Passenger / Driver / Admin / Analytic) before including head.php');

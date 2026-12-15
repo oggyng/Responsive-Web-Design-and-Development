@@ -4,7 +4,7 @@
 // set before including:  $requiredRole, $pageTitle, $activePage
 // optional:  $extraCss = ['style/passenger.css'];  $extraJs = ['js/passenger.js'];
 // =====================================================================
-require __DIR__ . '/auth.php';
+require_once __DIR__ . '/auth.php';
 
 $pageTitle = $pageTitle ?? 'Dashboard';
 $extraCss  = $extraCss ?? [];

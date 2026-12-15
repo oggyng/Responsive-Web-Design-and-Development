@@ -2,8 +2,7 @@
 // test page
 $requiredRole = 'Driver';
 $pageTitle    = 'Dashboard';
-$activePage   = 'dashboard';
-$unreadCount  = 3;    
+$activePage   = 'dashboard'; 
 $extraCss = ['style/driver.css'];             // test only. Later: count from the database
 
 include '../includes/head.php';

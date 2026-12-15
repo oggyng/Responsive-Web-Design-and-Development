@@ -1,16 +1,7 @@
 <?php
     // shared page (Passenger + Driver + Analytic)
-    session_start();
-
-    if(!isset($_SESSION['role'])){
-        header('Location: ../login.php');
-        exit;
-    }
-
-    if($_SESSION['role'] == 'Admin'){
-        header('Location: ../admin/dashboard.php');
-        exit;
-    }
+    $sharedRoles = ['Passenger', 'Driver', 'Analytic'];
+    require_once '../includes/auth.php';
 
     include("../dbconn.php");
 
@@ -39,7 +30,6 @@
 
     setcookie('lastSeenNoti', $newest, time() + (86400 * 30), '/');
 
-    $requiredRole = $_SESSION['role'];
     $pageTitle    = 'Notifications';
     $activePage   = '';
     $unreadCount  = 0;

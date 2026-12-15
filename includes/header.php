@@ -38,7 +38,19 @@ $activePage  = $activePage ?? 'dashboard';
 $userName    = $_SESSION['name'] ?? 'User';
 $userInitial = strtoupper(mb_substr($userName, 0, 1));
 $profilePic  = $_SESSION['profile_pic'] ?? '';   // later: filled from the database
-$unreadCount = $unreadCount ?? 0;                // later: count unread notifications from the database
+
+// notification number
+if (!isset($unreadCount)) {
+    require_once __DIR__ . '/../dbconn.php';
+    $lastSeen = $_COOKIE['lastSeenNoti'] ?? '';
+    $stmt = mysqli_prepare($conn, "SELECT COUNT(notificationID) AS unread FROM notification
+                                   WHERE (userID = ? OR target = 'All' OR target = ?)
+                                   AND notificationID > ?");
+    mysqli_stmt_bind_param($stmt, "sss", $_SESSION['userID'], $requiredRole, $lastSeen);
+    mysqli_stmt_execute($stmt);
+    $unreadCount = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt))['unread'];
+}
+
 ?>
     <header class="main-header role-header">
 
@@ -48,7 +60,7 @@ $unreadCount = $unreadCount ?? 0;                // later: count unread notifica
 
         <nav class="header-center" id="navMenu" aria-label="<?= htmlspecialchars($requiredRole) ?> menu">
 <?php foreach ($navItems as [$key, $label, $file]): ?>
-            <a href="<?= $file ?>" class="nav-item<?= $key === $activePage ? ' active' : '' ?>"<?= $key === $activePage ? ' aria-current="page"' : '' ?>><?= htmlspecialchars($label) ?></a>
+            <a href="<?= $base . strtolower($requiredRole) . '/' . $file ?>" class="nav-item<?= $key === $activePage ? ' active' : '' ?>"<?= $key === $activePage ? ' aria-current="page"' : '' ?>><?= htmlspecialchars($label) ?></a>
 <?php endforeach; ?>
 
             <!-- only shown inside the mobile menu (on desktop these live under the profile picture) -->

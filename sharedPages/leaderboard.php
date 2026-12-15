@@ -1,18 +1,6 @@
 <?php
     // shared page (Passenger + Driver)
-    session_start();
-
-    if(!isset($_SESSION['role'])){
-        header('Location: ../login.php');
-        exit;
-    }
-
-    if($_SESSION['role'] != 'Passenger' && $_SESSION['role'] != 'Driver'){
-        header('Location: ../' . strtolower($_SESSION['role']) . '/dashboard.php');
-        exit;
-    }
-
-    $requiredRole = $_SESSION['role'];
+    $sharedRoles  = ['Passenger', 'Driver'];
     $pageTitle    = 'Leaderboard';
     $activePage   = '';
     $unreadCount  = 3;
