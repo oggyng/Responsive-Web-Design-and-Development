@@ -1,0 +1,990 @@
+/* ================================================================
+   1. COLOUR VARIABLES - light theme (default)
+   Change a colour here and it changes everywhere.
+   --bg page white | --hbg soft background | --bd borders | --hero banner background
+   --tx normal text | --hd headings | --mu grey text | --shadow card shadow
+   --ac main button | --onac text on main button | --sec page background
+   --card card background | --chip input / chip background | --acc soft green (active tab)
+   --tg tag background | --p1 --p2 --p3 pie chart colours
+   --warn --danger --ondg warning / danger colours (Warn, Suspend, Reject)
+   --g1 --g2 --g3 leaderboard podium colours (1st, 2nd, 3rd)
+   ================================================================ */
+:root {
+  --bg: #ffffff;
+  --hbg: #eefad2;
+  --bd: #a1df86;
+  --hero: #fbf3e0;
+  --tx: #2f5d3a;
+  --hd: #2b3a2a;
+  --mu: #657762;
+  --shadow: #e0d2b4;
+  --ac: #3b5e43;
+  --onac: #fff;
+  --sec: #fbf3e0;
+  --card: #eefad2;
+  --chip: #fff;
+  --acc: #d9f0b4;
+  --tg: #d9f0b4;
+  --tgt: #2f5d3a;
+  --p1: #3b5e43;
+  --p2: #d9a86c;
+  --p3: #a1df86;
+  --warn: #d9a86c;
+  --warnt: #8a5a1f;
+  --danger: #c4684f;
+  --ondg: #ffffff;
+  --g1: #f0c05a;
+  --g2: #c8f0cd;
+  --g3: #ee8a6e;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* ================================================================
+   Dark theme - automatic (follows the device setting)
+   ================================================================ */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14211a;
+    --hbg: #223a2d;
+    --bd: #5a8a67;
+    --hero: #16261d;
+    --tx: #d9f2dc;
+    --hd: #fff6df;
+    --mu: #a8c9ae;
+    --shadow: #1a2c21;
+    --ac: #fff6df;
+    --onac: #14211a;
+    --sec: #16261d;
+    --card: #24402f;
+    --chip: #1a2c21;
+    --acc: #2f4f3b;
+    --tg: #e0d2b4;
+    --tgt: #14211a;
+    --p1: #8cc79a;
+    --p2: #fff6df;
+    --p3: #d9a86c;
+    --warn: #d9a86c;
+    --warnt: #d9a86c;
+    --danger: #e8836a;
+    --ondg: #14211a;
+  }
+}
+
+/* ================================================================
+   Dark theme - when the Dark / light button is clicked
+   ================================================================ */
+:root[data-theme="dark"] {
+  --bg: #14211a;
+  --hbg: #223a2d;
+  --bd: #5a8a67;
+  --hero: #16261d;
+  --tx: #d9f2dc;
+  --hd: #fff6df;
+  --mu: #a8c9ae;
+  --shadow: #1a2c21;
+  --ac: #fff6df;
+  --onac: #14211a;
+  --sec: #16261d;
+  --card: #24402f;
+  --chip: #1a2c21;
+  --acc: #2f4f3b;
+  --tg: #e0d2b4;
+  --tgt: #14211a;
+  --p1: #8cc79a;
+  --p2: #fff6df;
+  --p3: #d9a86c;
+  --warn: #d9a86c;
+  --warnt: #d9a86c;
+  --danger: #e8836a;
+  --ondg: #14211a;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  color-scheme: light dark;
+}
+
+/* ================================================================
+   2. PAGE LAYOUT
+   ================================================================ */
+body {
+  margin: 0;
+  background: var(--sec);
+  color: var(--tx);
+  font:
+    15px/1.55 Nunito,
+    ui-rounded,
+    system-ui,
+    sans-serif;
+  min-height: 100vh;
+}
+
+/* ================================================================
+   3. CONTENT AREA
+   (the header and footer are shared, so they are not styled here)
+   ================================================================ */
+main {
+  padding: 24px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+h2 {
+  margin: 0 0 14px;
+  color: var(--hd);
+  font-weight: 800;
+}
+.sub {
+  color: var(--mu);
+  margin: 0 0 16px;
+  font-size: 14px;
+}
+
+/* ================================================================
+   4. CARDS, WELCOME BANNER AND CHIPS
+   ================================================================ */
+.card {
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 3px 0 var(--shadow);
+}
+.hero {
+  background: var(--hero);
+  border: 1px solid var(--bd);
+  border-bottom: 3px dashed var(--p2);
+  border-radius: 20px;
+  padding: 20px 22px;
+  margin-bottom: 16px;
+}
+.hero h2 {
+  font-size: 24px;
+  margin-bottom: 2px;
+}
+.chips {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.chip {
+  background: var(--chip);
+  border: 1px solid var(--bd);
+  border-radius: 99px;
+  padding: 6px 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chip b {
+  color: var(--hd);
+}
+.chip {
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+  font-weight: 700;
+}
+.chip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 0 var(--shadow);
+}
+.chip.u {
+  border-color: transparent;
+  color: #14211a;
+}
+.chip.u b {
+  display: inline-flex;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: #14211a;
+  color: #fff6df;
+  align-items: center;
+  justify-content: center;
+  margin-right: 6px;
+  font-size: 13px;
+}
+.chip.w {
+  background: var(--warn);
+}
+.chip.d {
+  background: var(--danger);
+  color: var(--ondg);
+}
+.chip.d b {
+  background: var(--ondg);
+  color: var(--danger);
+}
+
+/* Count circle inside the yellow "drivers waiting" chip: white in light mode, dark in dark mode */
+.chip.w b {
+  background: var(--ondg);
+  color: var(--warnt);
+}
+@keyframes pu {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+.chip.d {
+  animation: pu 2s infinite;
+}
+/* Special button colours: .dg = danger (outline), .wn = warning, .ok = success */
+.b.dg {
+  background: transparent;
+  color: var(--danger);
+  border: 1.5px solid var(--danger);
+  box-shadow: none;
+}
+.b.dg:hover {
+  background: var(--danger);
+  color: var(--ondg);
+  opacity: 1;
+}
+.b.wn {
+  background: var(--warn);
+  color: #14211a;
+}
+.b.ok {
+  background: var(--p3);
+  color: #14211a;
+}
+
+/* ================================================================
+   5. LAYOUT HELPERS AND TABLES
+   ================================================================ */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px;
+}
+.wrap {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 1px dashed var(--bd);
+  font-size: 14px;
+  vertical-align: middle;
+}
+th {
+  color: var(--mu);
+  font-weight: 800;
+}
+tr:last-child td {
+  border: 0;
+}
+
+/* ================================================================
+   6. BUTTONS, TABS AND FORM INPUTS
+   ================================================================ */
+.b {
+  background: var(--ac);
+  color: var(--onac);
+  border: 0;
+  border-radius: 99px;
+  padding: 6px 14px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  margin: 2px;
+  box-shadow: 0 2px 0 var(--shadow);
+}
+.b:hover {
+  opacity: 0.88;
+}
+.b.gh {
+  background: var(--chip);
+  color: var(--tx);
+  border: 1px solid var(--bd);
+}
+.tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  align-items: center;
+}
+.tabs .b {
+  padding: 7px 16px;
+}
+input,
+select,
+textarea {
+  background: var(--chip);
+  color: var(--tx);
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  padding: 8px 11px;
+  font: inherit;
+  max-width: 100%;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--p1);
+}
+input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  accent-color: var(--p1);
+  flex-shrink: 0;
+}
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mu);
+  margin: 10px 0 4px;
+}
+
+/* ================================================================
+   7. TAGS AND AVATARS
+   ================================================================ */
+.tag {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: var(--tg);
+  color: var(--tgt);
+}
+.tag.bad {
+  background: var(--shadow);
+  color: var(--tx);
+  border: 1px solid var(--bd);
+}
+.av {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--acc);
+  border: 1px solid var(--bd);
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: var(--hd);
+  margin-right: 9px;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.pc {
+  text-align: center;
+}
+
+/* ================================================================
+   8. CHARTS (pie charts use conic-gradient, bars are simple divs)
+   ================================================================ */
+.pie {
+  position: relative;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  margin: 10px auto;
+  border: 2px solid var(--bd);
+}
+.hole {
+  position: absolute;
+  inset: 30px;
+  background: var(--card);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 20px;
+  color: var(--hd);
+  line-height: 1.1;
+}
+.hole small {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--mu);
+}
+.lg {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--mu);
+}
+.lg i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 4px;
+  border: 1px solid var(--bd);
+}
+.big {
+  font-size: 34px;
+  font-weight: 800;
+  color: var(--hd);
+  line-height: 1.1;
+}
+.up {
+  color: var(--p1);
+  font-weight: 700;
+  font-size: 13px;
+}
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 140px;
+  margin-top: 8px;
+}
+.bc {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  font-size: 11px;
+  color: var(--mu);
+}
+.bar {
+  width: 100%;
+  background: var(--p1);
+  border-radius: 8px 8px 0 0;
+  margin: 2px 0;
+}
+
+/* ================================================================
+   9. DRIVER VERIFICATION cards
+   ================================================================ */
+.imgs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 10px 0;
+}
+.ph small {
+  display: block;
+  text-align: center;
+  color: var(--mu);
+  font-size: 12px;
+  margin-top: 3px;
+}
+.ph svg {
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  display: block;
+}
+.kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  font-size: 14px;
+}
+.kv b {
+  color: var(--mu);
+  font-weight: 600;
+}
+
+/* ================================================================
+   10. REPORTS & COMPLAINTS (list on the left, details panel on the right)
+   ================================================================ */
+.rl {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr;
+  gap: 14px;
+  align-items: start;
+}
+.rl .card {
+  margin: 0;
+}
+.row {
+  cursor: pointer;
+}
+.row.sel td {
+  background: var(--acc);
+}
+.pg {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+.pg .b {
+  padding: 5px 12px;
+}
+.dt {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 14px;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+.dt b {
+  color: var(--mu);
+  font-weight: 600;
+}
+.dt > span {
+  text-align: right;
+}
+.bubble {
+  background: var(--chip);
+  border: 1px solid var(--bd);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+@media (max-width: 800px) {
+  .rl {
+    grid-template-columns: 1fr;
+  }
+}
+/* Photo containers: the backend can put an <img> inside each .slot */
+.slot {
+  height: 130px;
+  border: 2px dashed var(--bd);
+  border-radius: 14px;
+  background: var(--chip);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mu);
+  font-size: 13px;
+  text-align: center;
+  padding: 8px;
+  overflow: hidden;
+}
+.slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+/* ================================================================
+   11. LEADERBOARD (podium and table)
+   ================================================================ */
+.pod {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 34px;
+  padding: 14px 0 6px;
+  flex-wrap: wrap;
+}
+.pd {
+  text-align: center;
+  min-width: 120px;
+}
+.pd .pa {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: var(--acc);
+  border: 3px solid var(--bd);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 24px;
+  color: var(--hd);
+  margin: 0 auto 8px;
+}
+.pd.c .pa {
+  width: 108px;
+  height: 108px;
+  font-size: 34px;
+  border-color: var(--p2);
+  box-shadow: 0 0 0 6px var(--acc);
+}
+.pd b {
+  display: block;
+  color: var(--hd);
+}
+.sc {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 14px;
+  border-radius: 8px;
+  background: var(--ac);
+  color: var(--onac);
+  font-weight: 800;
+  transform: skewX(-10deg);
+}
+.sc.sm {
+  margin: 0;
+  padding: 1px 10px;
+  font-size: 13px;
+}
+
+/* ================================================================
+   12. ANIMATIONS
+   They only play when <main> has the class "play" (set in render()).
+   sweep = pie charts, grow = bars, rise/pop = podium, fadeUp = table rows
+   ================================================================ */
+@property --r {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 360deg;
+}
+@keyframes sweep {
+  from {
+    --r: 0deg;
+  }
+  to {
+    --r: 360deg;
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.pie {
+  -webkit-mask-image: conic-gradient(#000 var(--r), transparent 0);
+  mask-image: conic-gradient(#000 var(--r), transparent 0);
+}
+main.play .pie {
+  animation: sweep 1.2s ease-out both;
+}
+.bar {
+  transform-origin: bottom;
+  transition: background 0.2s;
+}
+main.play .bar {
+  animation: grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.bc {
+  cursor: pointer;
+}
+.bc:hover .bar {
+  background: var(--p2);
+}
+.podbg {
+  background: linear-gradient(160deg, #14211a, #2f4f3b);
+  border: 1px solid var(--bd);
+  border-radius: 20px;
+  padding: 20px 20px 0;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+.podbg .pod {
+  padding-bottom: 0;
+}
+.podbg .pd b {
+  color: #fff6df;
+}
+.podbg .mt {
+  font-size: 12px;
+  color: #a8c9ae;
+}
+.podbg .pa {
+  background: #24402f;
+}
+.stand {
+  margin-top: 12px;
+  border-radius: 10px 10px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 22px;
+  color: #14211a;
+}
+.rk {
+  border: 1.5px solid color-mix(in srgb, #14211a 35%, transparent);
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--acc);
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: var(--hd);
+}
+@keyframes rise {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: translateY(26px) scale(0.7);
+  }
+  70% {
+    transform: translateY(-4px) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.stand {
+  transform-origin: bottom;
+}
+main.play .stand {
+  animation: rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+main.play .pd {
+  animation: pop 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+main.play .lbt tr:not(:first-child) {
+  animation: fadeUp 0.5s ease both;
+}
+.lbt tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--bd) 14%, transparent);
+}
+
+/* ================================================================
+   13. SMALL ITEMS (clickable list rows, highlight)
+   ================================================================ */
+.lr {
+  padding: 6px;
+  border-radius: 10px;
+  margin: 4px 0;
+  cursor: pointer;
+}
+.lr:hover {
+  background: var(--acc);
+}
+.hl {
+  outline: 3px solid var(--p1);
+  animation: fl 1.6s ease;
+}
+@keyframes fl {
+  from {
+    background: var(--acc);
+  }
+}
+
+/* ================================================================
+   14. POPUP (modal) AND TOAST MESSAGE
+   ================================================================ */
+#modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 33, 26, 0.55);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 9;
+}
+#modal .card {
+  width: 420px;
+  max-width: 100%;
+  margin: 0;
+  max-height: 90vh;
+  overflow: auto;
+}
+#modal input {
+  width: 100%;
+}
+#modal input[type="checkbox"] {
+  width: 18px;
+}
+#toast {
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  background: var(--ac);
+  color: var(--onac);
+  padding: 10px 16px;
+  border-radius: 99px;
+  display: none;
+  font-weight: 700;
+  z-index: 10;
+}
+
+/* ================================================================
+   15. SMALL SCREENS (phone / narrow window)
+   ================================================================ */
+@media (max-width: 800px) {
+  main {
+    padding: 16px;
+  }
+}
+
+
+/* ================================================================
+   16. FLAGGED USER ROWS (Users page)
+   ================================================================ */
+.flag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lr-t {
+  flex: 1 1 170px;
+  min-width: 0;
+}
+.lr-b {
+  display: flex;
+  gap: 4px;
+}
+
+/* ================================================================
+   17. MOBILE LAYOUT (phone / narrow window)
+   - tables turn into small cards (header row hidden, every value
+     shows its own label)
+   - the leaderboard keeps its 3 podium places in one row
+   - dashboard cards sit side by side where they fit
+   ================================================================ */
+@media (max-width: 700px) {
+  /* ---- page frame ---- */
+  main { padding: 14px; }
+  h2 { font-size: 22px; margin-bottom: 12px; }
+  .card { padding: 14px; }
+
+  /* ---- bigger touch targets; 16px stops the iPhone zoom on inputs ---- */
+  input, select, textarea { font-size: 16px; }
+  .b { padding: 8px 14px; }
+  .tabs { gap: 6px; }
+  .tabs > .b { flex: 1 1 auto; text-align: center; padding: 8px 10px; }
+  .tabs input, .tabs select { flex: 1 1 100%; }
+
+  /* ---- dashboard ---- */
+  .hero { padding: 16px; }
+  .hero h2 { font-size: 21px; }
+  .chip { flex: 1 1 100%; }
+  .grid:has(.pc) { grid-template-columns: 1fr 1fr; }
+  .grid:has(.pc) .pc:last-child { grid-column: 1 / -1; }
+  .pie { width: 108px; height: 108px; }
+  .hole { inset: 26px; font-size: 17px; }
+
+  /* ---- tables become cards ---- */
+  .rt, .rt tbody, .rt tr, .rt td { display: block; width: 100%; }
+  .rt tr:has(th) { display: none; }
+  .rt tr {
+    background: var(--chip);
+    border: 1px solid var(--bd);
+    border-radius: 14px;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+  }
+  .rt tr.sel { background: var(--acc); }
+  .card:has(> .rt), .card:has(> .wrap > .rt) { background: transparent; border: 0; box-shadow: none; padding: 0; }
+  .rt td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    text-align: right;
+    border: 0;
+    padding: 5px 0;
+    background: transparent;
+  }
+  .rt tr.sel td, .rt.lbt tr:nth-child(even) td { background: transparent; }
+  .rt td::before { color: var(--mu); font-weight: 600; font-size: 13px; text-align: left; flex-shrink: 0; }
+
+  /* Reports table: ID + status on top, then reporter / reported, reason / date, stars / View */
+  .rt-rep tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; row-gap: 8px; }
+  .rt-rep td { display: block; width: auto; padding: 0; text-align: left; }
+  .rt-rep td::before { display: block; font-size: 11px; }
+  .rt-rep td:nth-child(1) { grid-column: 1; grid-row: 1; font-size: 15px; }
+  .rt-rep td:nth-child(7) { grid-column: 2; grid-row: 1; text-align: right; }
+  .rt-rep td:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .rt-rep td:nth-child(3) { grid-column: 2; grid-row: 2; }
+  .rt-rep td:nth-child(4) { grid-column: 1; grid-row: 3; }
+  .rt-rep td:nth-child(5) { grid-column: 2; grid-row: 3; }
+  .rt-rep td:nth-child(6) { grid-column: 1; grid-row: 4; align-self: center; }
+  .rt-rep td:nth-child(8) { grid-column: 2; grid-row: 4; text-align: right; }
+  .rt-rep td:nth-child(1)::before, .rt-rep td:nth-child(7)::before, .rt-rep td:nth-child(8)::before { content: none; }
+  .rt-rep td:nth-child(2)::before { content: "Reporter"; }
+  .rt-rep td:nth-child(3)::before { content: "Reported user"; }
+  .rt-rep td:nth-child(4)::before { content: "Reason"; }
+  .rt-rep td:nth-child(5)::before { content: "Ride date"; }
+  .rt-rep td:nth-child(6)::before { content: "Stars"; }
+
+  /* Users table: name on top, role / rating / status in one row, buttons at the bottom */
+  .rt-usr tr { display: grid; grid-template-columns: 1fr 1fr 1fr; column-gap: 10px; row-gap: 8px; align-items: center; }
+  .rt-usr td { display: block; width: auto; padding: 0; text-align: left; }
+  .rt-usr td::before { display: block; font-size: 11px; }
+  .rt-usr td:nth-child(1) { grid-column: 1 / -1; }
+  .rt-usr td:nth-child(2)::before { content: "Role"; }
+  .rt-usr td:nth-child(3)::before { content: "Rating"; }
+  .rt-usr td:nth-child(4)::before { content: "Status"; }
+  .rt-usr td:nth-child(5) { grid-column: 1 / -1; display: flex; gap: 6px; padding-top: 2px; }
+  .rt-usr td:nth-child(5) .b { flex: 1 1 auto; margin: 0; }
+
+  /* Action log table */
+  .rt-log td:nth-child(1)::before { content: "When"; }
+  .rt-log td:nth-child(2)::before { content: "Admin"; }
+  .rt-log td:nth-child(3)::before { content: "Action"; }
+  .rt-log td:nth-child(4)::before { content: "User"; }
+
+  /* Leaderboard table: rank + name + score on top, role / rides / badge under it */
+  .rt-lb tr { display: grid; grid-template-columns: 34px 1fr 1fr 1fr; column-gap: 8px; row-gap: 6px; align-items: center; }
+  .rt-lb td { display: block; width: auto; padding: 0; text-align: left; }
+  .rt-lb td::before { display: block; font-size: 11px; }
+  .rt-lb td:nth-child(1) { grid-column: 1; grid-row: 1; }
+  .rt-lb td:nth-child(2) { grid-column: 2 / 4; grid-row: 1; }
+  .rt-lb td:nth-child(5) { grid-column: 4; grid-row: 1; text-align: right; }
+  .rt-lb td:nth-child(3) { grid-column: 2; grid-row: 2; }
+  .rt-lb td:nth-child(4) { grid-column: 3; grid-row: 2; }
+  .rt-lb td:nth-child(6) { grid-column: 4; grid-row: 2; }
+  .rt-lb td:nth-child(3)::before { content: "Role"; }
+  .rt-lb td:nth-child(4)::before { content: "Rides"; }
+  .rt-lb td:nth-child(6)::before { content: "Badge"; }
+
+  /* ---- reports page: list first, details card under it ---- */
+  .rl { gap: 12px; }
+  .rl .card { position: static !important; }
+  .pg { justify-content: center; }
+
+  /* ---- button rows (Approve / Reject, Resolve / Warn / Suspend) ---- */
+  p:has(> .b) { display: flex; flex-wrap: wrap; gap: 6px; }
+  p:has(> .b) > .b { flex: 1 1 auto; margin: 0; }
+
+  /* ---- leaderboard podium: keep 3 places in one row ---- */
+  .podbg { padding: 14px 8px 0; }
+  .pod { gap: 6px; flex-wrap: nowrap; }
+  .pd { min-width: 0; flex: 1 1 0; }
+  .pd .pa { width: 54px; height: 54px; font-size: 18px; }
+  .pd.c .pa { width: 74px; height: 74px; font-size: 24px; box-shadow: 0 0 0 4px var(--acc); }
+  .pd b { font-size: 12px; }
+  .sc { padding: 2px 8px; font-size: 12px; }
+
+  /* ---- stations form ---- */
+  .card > input:not(#sid) { width: 100%; margin: 3px 0; }
+  #sid { display: block; margin-bottom: 3px; }
+
+  /* ---- popup slides up from the bottom, toast spans the width ---- */
+  #modal { align-items: flex-end; padding: 0; }
+  #modal .card { width: 100%; border-radius: 18px 18px 0 0; max-height: 85vh; }
+  #toast { left: 14px; right: 14px; bottom: 14px; text-align: center; }
+}

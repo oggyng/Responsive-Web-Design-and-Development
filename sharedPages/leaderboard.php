@@ -3,7 +3,6 @@
     $sharedRoles  = ['Passenger', 'Driver'];
     $pageTitle    = 'Leaderboard';
     $activePage   = '';
-    $unreadCount  = 3;
     $extraCss     = ['style/driver.css'];
 
     include '../includes/head.php';
@@ -94,7 +93,7 @@
                         $name = htmlspecialchars($row['name']);
 
                         if(!empty($row['profilePicturePath'])){
-                            $picture = "<img src='../{$row['profilePicturePath']}' class='rankPicture' alt=''>";
+                            $picture = "<img src='../assets/userPfp/{$row['profilePicturePath']}' class='rankPicture' alt=''>";
                         }
                         else{
                             $picture = "<span class='rankPicture rankInitial'>" . strtoupper(substr($name, 0, 1)) . "</span>";

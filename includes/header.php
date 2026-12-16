@@ -37,7 +37,7 @@ $navItems    = $navByRole[$requiredRole];
 $activePage  = $activePage ?? 'dashboard';
 $userName    = $_SESSION['name'] ?? 'User';
 $userInitial = strtoupper(mb_substr($userName, 0, 1));
-$profilePic  = $_SESSION['profile_pic'] ?? '';   // later: filled from the database
+$profilePic  = $_SESSION['profile_pic'] ?? '';
 
 // notification number
 if (!isset($unreadCount)) {
@@ -72,7 +72,7 @@ if (!isset($unreadCount)) {
                     </button>
                 </div>
             </div>
-            <a href="<?= $base ?>profile.php" class="nav-item mobile-only">My Profile</a>
+            <a href="<?= $base ?>sharedPages/profile.php" class="nav-item mobile-only">My Profile</a>
             <a href="<?= $base ?>logout.php" class="nav-item mobile-only">Log out</a>
         </nav>
 
@@ -91,8 +91,8 @@ if (!isset($unreadCount)) {
 
             <div class="user-menu-wrap">
                 <button type="button" class="pfp-btn" id="userMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="userMenu" title="<?= htmlspecialchars($userName) ?>">
-<?php if ($profilePic): ?>
-                    <img src="<?= $base . htmlspecialchars($profilePic) ?>" alt="Your profile picture">
+<?php if ($profilePic!=''): ?>
+                    <img src="<?= "../assets/userPfp/".$profilePic ?>" alt="Your profile picture">
 <?php else: ?>
                     <span class="pfp-initial" aria-hidden="true"><?= htmlspecialchars($userInitial) ?></span>
 <?php endif; ?>
@@ -106,7 +106,7 @@ if (!isset($unreadCount)) {
                             <span class="theme-knob"></span>
                         </button>
                     </div>
-                    <a href="<?= $base ?>profile.php">My Profile</a>
+                    <a href="<?= $base ?>sharedPages/profile.php">My Profile</a>
                     <a href="<?= $base ?>logout.php">Log out</a>
                 </div>
             </div>

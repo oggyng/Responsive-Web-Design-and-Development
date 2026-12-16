@@ -34,7 +34,7 @@ $_SESSION['name']        = $user['name'];
 $_SESSION['role']        = $user['role'];
 $_SESSION['profile_pic'] = $user['profilePicturePath'] ?? '';
 
-// 5. access to dashboard according to the role
+// 5. access to dashboard accor ing to the role
 $pages = [
     'Passenger' => 'passenger/dashboard.php',
     'Driver'    => 'driver/dashboard.php',

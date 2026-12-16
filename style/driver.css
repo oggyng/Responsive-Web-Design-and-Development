@@ -437,6 +437,97 @@ progress {
     border-radius: 50%;
 }
 
+.rideForm h2 {
+    margin-bottom: 18px;
+}
+
+.formGroup {
+    margin-bottom: 16px;
+}
+
+.inputLabel {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 1.1rem;
+    color: var(--heading);
+}
+
+.rideForm select {
+    width: 100%;
+    padding: 11px 14px;
+    font-family: "Patrick Hand", cursive;
+    font-size: 1.1rem;
+    color: var(--heading);
+    background-color: var(--card-chip-bg);
+    border: 2px solid var(--header-border);
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.rideForm select:hover {
+    background-color: var(--card-accent-bg);
+}
+
+.rideForm select:focus {
+    outline: none;
+    border-color: var(--text);
+}
+
+.rideForm select:invalid {
+    color: var(--sub);
+}
+
+.rideForm option {
+    color: var(--heading);
+    background-color: var(--card-bg);
+}
+
+.timeRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.timeRow span {
+    font-size: 1.4rem;
+    color: var(--heading);
+}
+
+.formButtons {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.addBtn,
+.resetBtn {
+    padding: 12px 20px;
+    font-family: "Patrick Hand", cursive;
+    font-size: 1.2rem;
+    border: 2px solid var(--hero-btn-hover-bg);
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.addBtn {
+    flex: 1;
+    color: var(--hero-btn-hover-text);
+    background-color: var(--hero-btn-hover-bg);
+}
+
+.addBtn:hover {
+    background-color: var(--text);
+}
+
+.resetBtn {
+    color: var(--heading);
+    background-color: transparent;
+}
+
+.resetBtn:hover {
+    background-color: var(--card-accent-bg);
+}
+
 @media (max-width: 600px) {
     .pageContainer h1 {
         font-size: 1.8rem;
@@ -497,5 +588,9 @@ progress {
 
     .notiBox .boxToRight {
         text-align: left;
+    }
+
+    .formButtons {
+        flex-direction: column;
     }
 }

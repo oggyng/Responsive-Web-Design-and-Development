@@ -3,7 +3,7 @@
 $requiredRole = 'Driver';
 $pageTitle    = 'Dashboard';
 $activePage   = 'dashboard'; 
-$extraCss = ['style/driver.css'];             // test only. Later: count from the database
+$extraCss = ['style/driver.css'];
 
 include '../includes/head.php';
 include '../includes/header.php';

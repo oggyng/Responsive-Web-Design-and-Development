@@ -22,6 +22,7 @@
     --hero-btn-hover-bg: #3b5e43;
     --hero-btn-hover-text: #ffffff;
     --hero-btn-hover-shadow: #27402d;
+    --booking-tab-shadow: #27402d;
 
     --section-bg: #fbf3e0;
     --strip-bg: #eefad2;
@@ -30,6 +31,13 @@
     --card-bg: #eefad2;
     --card-chip-bg: #ffffff;
     --card-accent-bg: #d9f0b4;
+
+    --status-wait-bg: #ffffc7;
+    --status-wait-border: #ffcb72;
+    --status-wait-text: #795a18;
+    --status-declined-bg: #fde3dc;
+    --status-declined-border: #df8c78;
+    --status-declined-text: #963f31;
 
     --cord: #a1df86;
 
@@ -57,6 +65,7 @@
     --hero-btn-hover-bg: #c8f0cd;
     --hero-btn-hover-text: #14211a;
     --hero-btn-hover-shadow: #8cc79a;
+    --booking-tab-shadow: #8cc79a;
 
     --section-bg: #16261dfc;
     --strip-bg: #1b2e22;
@@ -65,6 +74,13 @@
     --card-bg: #24402f;
     --card-chip-bg: #1a2c21;
     --card-accent-bg: #2f4f3b;
+
+    --status-wait-bg: #4b3b20;
+    --status-wait-border: #b9984d;
+    --status-wait-text: #f3d78d;
+    --status-declined-bg: #55302d;
+    --status-declined-border: #c87869;
+    --status-declined-text: #f0a89b;
 
     --cord: #5a8a67;
 }
