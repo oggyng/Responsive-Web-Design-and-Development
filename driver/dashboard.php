@@ -3,26 +3,87 @@
 $requiredRole = 'Driver';
 $pageTitle    = 'Dashboard';
 $activePage   = 'dashboard'; 
-$extraCss = ['style/driver.css'];
+$extraCss = ['style/driver.css', 'passenger/dashboard.css'];
 
 include '../includes/head.php';
 include '../includes/header.php';
 ?>
 
-    <main>
+    <main class="role-main">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <div class="pageContainer">
         <h1>Dashboard</h1>
         <div class="contentContainer">
             <h2>Statistic</h2>
-            <div id="rideChart">
-                
-            </div>
+            <?php
+                $queryStats = "SELECT COUNT(DISTINCT r.rideID) AS rides, ROUND(COALESCE(SUM(s.distance * st.co2KgPerKm),0),1) AS co2
+                                FROM ride r
+                                JOIN booking b ON b.rideID = r.rideID AND b.status = 'Confirmed'
+                                JOIN station s ON s.stationID = r.stationID
+                                JOIN setting st ON st.settingID = 'SET01'
+                                WHERE r.driverID = '{$_SESSION['userID']}'
+                                AND TIMESTAMP(r.departureDate, r.arrivalLeavingTime) <= NOW();
+                                ";
+                $stats = mysqli_fetch_assoc(mysqli_query($conn, $queryStats));
+                $totalRides = $stats['rides'];
+                $totalCO2 = $stats['co2'];
 
-            <div id="co2Chart">
+                $queryNextRide = "SELECT name, target FROM badge WHERE type = 'Rides' AND target > {$totalRides} ORDER BY target LIMIT 1;";
+                $resultNextRide = mysqli_query($conn, $queryNextRide);
+                if(mysqli_num_rows($resultNextRide)>0){
+                    $row = mysqli_fetch_assoc($resultNextRide);
+                    $ridePct = round($totalRides / $row['target'] * 100);
+                    $rideText = ($row['target'] - $totalRides) . " more for " . $row['name'];
+                }
+                else{
+                    $ridePct = 100;
+                    $rideText = "All ride badges earned";
+                }
+
+                $queryNextCO2 = "SELECT name, target FROM badge WHERE type = 'CO2' AND target > {$totalCO2} ORDER BY target LIMIT 1;";
+                $resultNextCO2 = mysqli_query($conn, $queryNextCO2);
+                if(mysqli_num_rows($resultNextCO2)>0){
+                    $row = mysqli_fetch_assoc($resultNextCO2);
+                    $co2Pct = round($totalCO2 / $row['target'] * 100);
+                    $co2Text = round($row['target'] - $totalCO2, 1) . " kg more for " . $row['name'];
+                }
+                else{
+                    $co2Pct = 100;
+                    $co2Text = "All CO2 badges earned";
+                }
+
+                $queryBadges = "SELECT COUNT(b.badgeID) AS total, COUNT(ub.badgeID) AS earned
+                                FROM badge b
+                                LEFT JOIN user_badge ub ON ub.badgeID = b.badgeID AND ub.userID = '{$_SESSION['userID']}'
+                                WHERE b.role = 'All' OR b.role = 'Driver';
+                                ";
+                $badges = mysqli_fetch_assoc(mysqli_query($conn, $queryBadges));
+                $badgePct = round($badges['earned'] / $badges['total'] * 100);
+            ?>
+            <div class="stats-row">
+                <div class="stat">
+                    <div class="ring ring-green" style="--pct: <?= $ridePct ?>">
+                        <span class="ring-num"><?= $totalRides ?></span>
+                    </div>
+                    <h3 class="stat-label">Rides</h3>
+                    <p class="stat-detail"><?= $rideText ?></p>
+                </div>
+                <div class="stat">
+                    <div class="ring ring-leaf" style="--pct: <?= $co2Pct ?>">
+                        <span class="ring-num"><?= $totalCO2 ?><small>kg</small></span>
+                    </div>
+                    <h3 class="stat-label">CO2 saved</h3>
+                    <p class="stat-detail"><?= $co2Text ?></p>
+                </div>
+                <div class="stat">
+                    <div class="ring ring-sun" style="--pct: <?= $badgePct ?>">
+                        <span class="ring-num"><?= $badges['earned'] ?></span>
+                    </div>
+                    <h3 class="stat-label">Badges</h3>
+                    <p class="stat-detail"><?= $badges['earned'] ?> of <?= $badges['total'] ?> collected</p>
+                </div>
             </div>
-                
-            <div id="badgeChart">
-            </div>
+            <p class="stats-footnote">The ring fills up as you get closer to your next badge.</p>
         </div>
             
         <div class="contentContainer">
@@ -50,26 +111,18 @@ include '../includes/header.php';
                         $direction = "<i class='fa fa-train' title='{$row['stationName']}'></i> <i class='fas fa-arrow-right'></i> <i class='fas fa-building'></i>";
                     }
                     else if($row['direction']== 'From'){
-                        $direction = " <i class='fas fa-building'></i> <i class='fas fa-arrow-right'></i> <i class='fa fa-train' title='{$row['stationName']}'></i>";
+                        $direction = "<i class='fas fa-building'></i> <i class='fas fa-arrow-right'></i> <i class='fa fa-train' title='{$row['stationName']}'></i>";
                     } 
 
+                    $rideDate = date_format(date_create($row['departureDate']), 'D, d M Y');
+                    $rideTime = date_format(date_create($row['arrivalLeavingTime']), 'h:i A');
+
                     echo 
-                    "<div class='contentContainer'>
-                        <div class='boxToLeft'>
-                            Date<br>
-                            Time<br>
-                            Direction<br>
-                            Station<br>
-                            Seats
-                        </div>
-                        <div class='boxToRight'>
-                            {$row["departureDate"]}<br>
-                            {$row["arrivalLeavingTime"]}<br>
-                            {$direction}<br>
-                            {$row["stationName"]}<br>
-                            {$row["bookedSeats"]}/{$row["maxSeat"]}
-                        </div>
-                    </div>";
+                    "<div class='infoRow'><span>Date</span><b>{$rideDate}</b></div>
+                    <div class='infoRow'><span>Time</span><b>{$rideTime}</b></div>
+                    <div class='infoRow'><span>Direction</span><b>{$direction}</b></div>
+                    <div class='infoRow'><span>Station</span><b>{$row['stationName']}</b></div>
+                    <div class='infoRow'><span>Seats</span><b>{$row['bookedSeats']}/{$row['maxSeat']}</b></div>";
                 }
                 else{
                     echo "No upcoming rides";
@@ -91,15 +144,17 @@ include '../includes/header.php';
                     $i = 3;
                     while($i>0 && $row = mysqli_fetch_assoc($resultNoti)){
                         echo 
-                        "<div class='boxContainer'>
-                            <div class='boxToLeft'>
-                                <h4>{$row['topic']}</h4>
-                                {$row['description']}
+                        "<a href='../sharedPages/notifications.php' style='text-decoration: none; color: inherit;'>
+                            <div class='boxContainer'>
+                                <div class='boxToLeft'>
+                                    <h4>{$row['topic']}</h4>
+                                    {$row['description']}
+                                </div>
+                                <div class='boxToRight'>
+                                    {$row['publishedDate']}
+                                </div>    
                             </div>
-                            <div class='boxToRight'>
-                                {$row['publishedDate']}
-                            </div>    
-                        </div>";
+                        </a>";
                         $i--;
                     }
                 }
@@ -144,7 +199,7 @@ include '../includes/header.php';
                     <progress value='{$total}' max='{$row['target']}'></progress>";
                 }
                 else{
-                    echo "You are not in a challenge yet, join a challenge now?<br><a href='challenge.php' class='linkBtn'>Yes</a>";
+                    echo "You are not in a challenge yet, join a challenge now?<br><a href='challenges.php' class='linkBtn'>Yes</a>";
                 }
             ?>
         </div>

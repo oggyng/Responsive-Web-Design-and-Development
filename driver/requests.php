@@ -30,7 +30,28 @@
     if($_SERVER['REQUEST_METHOD'] == 'POST'){
         $message = '';
 
-        if(!$isOpen){
+        if(isset($_POST['endLoyal']) && isset($_POST['loyalID'])){
+            $loyalID = $_POST['loyalID'];
+
+            $stmt = mysqli_prepare($conn, "SELECT loyalID, passengerID, day, time FROM loyal WHERE loyalID = ? AND driverID = ? AND status = 'Ongoing'");
+            mysqli_stmt_bind_param($stmt, "ss", $loyalID, $userID);
+            mysqli_stmt_execute($stmt);
+            $loyal = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+
+            if($loyal){
+                $stmt = mysqli_prepare($conn, "UPDATE loyal SET status = 'Cancelled' WHERE loyalID = ? AND status = 'Ongoing'");
+                mysqli_stmt_bind_param($stmt, "s", $loyalID);
+                mysqli_stmt_execute($stmt);
+
+                $loyalText = $loyal['day'] . ' ' . date_format(date_create($loyal['time']), 'H:i');
+                addNotification($conn, $loyal['passengerID'], 'Loyal ride ended', "Your driver ended the weekly ride on {$loyalText}.");
+                $message = 'Loyal ride ended.';
+            }
+            else{
+                $message = 'This loyal ride is no longer active.';
+            }
+        }
+        else if(!$isOpen){
             $message = '';
         }
         else if(isset($_POST['choice']) && isset($_POST['bookingID'])){
@@ -282,6 +303,65 @@
                 }
                 else{
                     echo "<p class='emptyNote'>No pending loyal requests</p>";
+                }
+            ?>
+        </div>
+
+        <div class="contentContainer">
+            <h2>My loyal passengers</h2>
+            <?php
+                $queryMyLoyal = "SELECT l.loyalID, l.day, l.time, l.direction, u.name, u.profilePicturePath, s.stationName
+                                    FROM loyal l
+                                    JOIN user u ON u.userID = l.passengerID
+                                    JOIN user me ON me.userID = l.driverID
+                                    JOIN station s ON s.stationID = me.stationID
+                                    WHERE l.driverID = '{$userID}'
+                                    AND l.status = 'Ongoing'
+                                    ORDER BY l.day ASC, l.time ASC;
+                                    ";
+                $resultMyLoyal = mysqli_query($conn, $queryMyLoyal);
+
+                if(mysqli_num_rows($resultMyLoyal)>0){
+                    while($row = mysqli_fetch_assoc($resultMyLoyal)){
+                        $name = htmlspecialchars($row['name']);
+                        $station = htmlspecialchars($row['stationName']);
+                        $time = date_format(date_create($row['time']), 'H:i');
+
+                        if($row['direction'] == 'To'){
+                            $direction = "{$station} &rarr; APU";
+                        }
+                        else{
+                            $direction = "APU &rarr; {$station}";
+                        }
+
+                        if(!empty($row['profilePicturePath'])){
+                            $picture = "<img src='../{$row['profilePicturePath']}' class='reqPicture' alt=''>";
+                        }
+                        else{
+                            $picture = "<span class='reqPicture reqInitial'>" . strtoupper(substr($name, 0, 1)) . "</span>";
+                        }
+
+                        echo
+                        "<div class='boxContainer reqRow'>
+                            <div class='boxToLeft'>
+                                {$picture}
+                                <div class='reqInfo'>
+                                    <h4>{$name} <span class='loyalChip'>Ongoing</span></h4>
+                                    Every {$row['day']} &middot; {$time}<br>
+                                    {$direction}
+                                </div>
+                            </div>
+                            <div class='boxToRight'>
+                                <form action='' method='post' class='reqActions' onsubmit=\"return confirm('End this weekly ride?')\">
+                                    <input type='hidden' name='loyalID' value='{$row['loyalID']}'>
+                                    <input type='submit' name='endLoyal' value='End' class='declineBtn'>
+                                </form>
+                            </div>
+                        </div>";
+                    }
+                }
+                else{
+                    echo "<p class='emptyNote'>No loyal passengers yet</p>";
                 }
             ?>
         </div>

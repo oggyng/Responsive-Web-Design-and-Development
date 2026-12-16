@@ -27,7 +27,7 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
   * Tabs: Dashboard, My Rides, Requests, Challenges & Badges
   * Leaderboard icon (trophy) → `sharedPages/leaderboard.php`
   * Notification icon (bell) with number badge → `sharedPages/notifications.php`
-  * Profile picture / initial + profile menu
+  * Profile picture (from `assets/userPfp/`) or initial + profile menu
   * ☰ mobile menu, light / dark theme switch
   * Footer
 
@@ -43,6 +43,9 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 #### PHP
 * **Access control**
   * `auth.php`: not logged in or role ≠ Driver → login page
+  * `$sharedRoles` for shared pages: wrong role → own dashboard, logged out → login
+* **Notification badge**
+  * Bell number = notifications newer than the `lastSeenNoti` cookie
 * **Page setup**
   * `$requiredRole`, `$pageTitle`, `$activePage` (active tab), `$extraCss`
 * **Database**
@@ -56,21 +59,37 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 * **Page title**
   * "Dashboard"
 * **Statistics**
-  * Card + 3 chart divs (`rideChart`, `co2Chart`, `badgeChart`)
+  * 3 rings: Rides, CO2 saved, Badges
+  * Big number in the middle, label + "x more for <next badge>" / "x of y collected" under it
+  * Note: "The ring fills up as you get closer to your next badge."
 * **Next ride**
-  * Date, time, direction, station, seats x / y
+  * Label–value rows: date (Fri, 18 Dec 2026), time (08:30 AM), direction, station, seats x / y
+  * Direction icons (Font Awesome): train → building / building → train, station name on hover
   * Empty state: "No upcoming rides"
 * **Latest notifications**
   * 3 newest items (topic, description, date)
+  * Each item opens the Notifications page
   * Empty state: "No notifications"
 * **Current challenge**
   * Name, description, `<progress>` bar
-  * Empty state: "You are not in a challenge yet" + link
+  * Empty state: "You are not in a challenge yet" + link to Challenges & Badges
+
+#### CSS
+* **Statistics**
+  * Uses the passenger dashboard ring styles (`passenger/dashboard.css`: `stats-row`, `stat`, `ring`)
+  * Ring fill set with `style="--pct: x"`
+* **Next ride**
+  * `infoRow` label–value rows
 
 #### PHP
+* **Statistics**
+  * Total completed rides + CO2 saved (confirmed bookings, rides already happened)
+  * Next Rides / CO2 badge not reached yet → ring % and "x more" text
+  * Badges earned vs total badges for All / Driver
 * **Next ride**
   * Query with TIMESTAMPDIFF ≥ 0, ORDER BY ASC, LIMIT 1
   * COUNT confirmed bookings + driver maxSeat
+  * Date / time formatted with `date_format`
 * **Latest notifications**
   * Where userID = this driver or target = All / Driver, newest first, show 3
 * **Current challenge**
@@ -89,6 +108,11 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
   * Submit + Reset buttons
 * **Rides list**
   * Date and time of each ride
+
+#### CSS
+* **Add ride slot**
+  * Form groups with labels, styled dropdowns (grey placeholder until chosen)
+  * Hour : minute row, full-width Add button + outline Reset button
 
 #### JS
 * **Add ride slot**
@@ -115,6 +139,9 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
   * "Loyal" chip, every <day> · time, direction
   * Approve / Decline buttons
   * Empty state: "No pending loyal requests"
+* **My loyal passengers**
+  * Ongoing weekly rides: passenger, day, time, direction
+  * End button with a confirm before ending
 * **Messages**
   * Message after each action ("Request accepted.")
   * Sunday: "Requests are closed" message, buttons disabled
@@ -139,6 +166,7 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
   * Redirect back after the update (Post/Redirect/Get)
 * **Loyal requests**
   * Approve → Ongoing, Decline → Cancelled
+  * End (any day): Ongoing → Cancelled + notify the passenger
 * **Notifications**
   * `addNotification()` sends the passenger a personal notification after every action
 * **Booking window**
@@ -232,35 +260,52 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 
 ---
 
-## **Progressing**
-
-### Driver – Shared Layout (header, footer, menu)
-
-#### PHP
-* **Notification badge**
-  * Bell number is still a test value (3)
-* **Profile picture**
-  * Header still shows the first letter only
-
----
-
-### Driver – Dashboard
+### Shared – Profile (`sharedPages/profile.php`)
 
 #### HTML
-* **Statistics**
-  * 3 chart divs are there, charts not drawn yet
-* **Current challenge**
-  * Add "x / y kg" text, participants, end date
+* **Profile card**
+  * Picture / initial, name, TP number, role
+  * Upload picture (PNG only) + full-width Upload button
+* **Personal details**
+  * Full name, phone number, station dropdown (with distance)
+  * Save changes + Reset buttons
+* **Change password**
+  * Current, new, confirm password
+  * Update Password + Show password buttons
+* **Timetable** (Passenger and Driver only)
+  * Monday – Friday, start and end time per day
+  * Empty day = no class
+* **Messages**
+  * Message after each save ("Password updated.")
 
 #### CSS
-* **Layout**
-  * Link `driver.css` and use the card / row styles
+* **Reuses existing classes**
+  * `contentContainer`, `boxContainer`, `reqPicture` (driver.css)
+  * `form-group`, `contact-form`, `submit-btn` (base.css)
+  * `rideForm` dropdown, `timeRow`, `formButtons`, `addBtn`, `resetBtn`, `flashMsg` (driver.css)
 
 #### JS
-* **Statistics**
-  * Google Charts loader is linked, drawing code not written yet
+* **Show password**
+  * `showPassword()` switches the 3 password fields between hidden and shown, button text Show / Hide
+
+#### PHP
+* **Access**
+  * All 4 roles
+* **Picture**
+  * PNG only, saved as `assets/userPfp/<userID>.png`, session updated so the header changes at once
+* **Personal details**
+  * Update name, phone, station with a prepared statement, session name updated
+* **Change password**
+  * `password_verify` current password, new ≥ 8 characters, confirm must match, save with `password_hash`
+* **Timetable**
+  * Both times needed for a day, end must be after start
+  * Old rows deleted, filled days inserted with new timetableID (Tnnnnnnn)
+* **After every save**
+  * Redirect back with a message (Post/Redirect/Get)
 
 ---
+
+## **Progressing**
 
 ### Driver – My Rides
 
@@ -270,8 +315,8 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
   * Empty state: "No rides this week"
 
 #### CSS
-* **Layout**
-  * Link `driver.css`, style the form and ride items
+* **Rides list**
+  * Style the ride items
 
 ---
 
@@ -282,8 +327,6 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 #### PHP
 * **Verification**
   * Show "Awaiting admin verification" if verifyStatus ≠ Approved
-* **Notification badge**
-  * Count notifications newer than the `lastSeenNoti` cookie (shared include for every page)
 
 ---
 
@@ -292,38 +335,13 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 #### HTML
 * **Page title**
   * Short description under "Dashboard"
-* **Statistics**
-  * Labels: Rides vs last month, CO2 saved vs last month, Achievements unlocked
 * **Next ride**
   * "View ride" button → My Rides
-  * Format date (dd/mm/yyyy) and time (hh:mm)
-* **Latest notifications**
-  * "View all" link → Notifications
 * **Current challenge**
+  * "x / y kg" text, participants, end date
   * "View challenge" button → Challenges & Badges
 
-#### CSS
-* **Statistics**
-  * Pie row with flexbox, equal widths, gap
-  * Stack pies on narrow screens
-* **Next ride / Current challenge**
-  * Label–value rows, progress bar
-* **Latest notifications**
-  * Item style (title bold, description grey, date right)
-
-#### JS
-* **Statistics**
-  * `google.charts.load` + `setOnLoadCallback`
-  * drawPie() helper
-  * Draw the 3 pies from PHP data
-  * Redraw on window resize
-
 #### PHP
-* **Statistics**
-  * Rides this month vs last month
-  * CO2 saved this month vs last month
-  * Badges unlocked vs total badges for All / Driver
-  * Pass all three to JS with json_encode
 * **Current challenge**
   * Show the running challenge even if the driver hasn't joined (with a Join link)
   * Participant count from challenger
@@ -348,8 +366,6 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 #### CSS
 * **Week tabs**
   * Segmented tab style, active tab dark
-* **Add ride slot**
-  * Form field layout, full-width button
 * **Rides list**
   * Ride item layout, status chip
   * Disabled Edit style when within 48 hours
@@ -404,17 +420,12 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 * **Car details**
   * Car image, car plate, max seats, preferred fee
   * Suggested fee + allowed range text
-* **Timetable**
-  * List of slots (day, start, end) + Edit / Delete
-  * Add slot form
 * **Travel duration**
   * Minutes from station to APU
 
 #### CSS
 * **Car details**
   * Car image preview box
-* **Timetable**
-  * Slot item layout
 
 #### JS
 * **Car details**
@@ -427,7 +438,5 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
   * Save preferred fee only if within ±20%
   * Save max seats (not below current confirmed bookings)
   * Upload car image (check type + size, save path)
-* **Timetable**
-  * Add / edit / delete slots
 * **Travel duration**
   * Save (DB column or cookie — decide)
