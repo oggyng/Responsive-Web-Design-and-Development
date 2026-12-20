@@ -167,10 +167,8 @@ include '../includes/header.php';
         <div class="contentContainer">
             <h2>On-going challenge</h2>
             <?php
-                $queryChallenge = "SELECT * FROM challenge, challenger 
-                                    WHERE challenge.challengeID=challenger.challengeID 
-                                    AND challenger.userID = '{$_SESSION['userID']}' 
-                                    AND NOW() BETWEEN challenge.startDate AND challenge.endDate
+                $queryChallenge = "SELECT * FROM challenge 
+                                    WHERE NOW() BETWEEN startDate AND endDate
                                     LIMIT 1;
                                     ";
                 $queryTotalTarget = "SELECT ROUND(COALESCE(SUM(s.distance * st.co2KgPerKm),0),2) AS total 
@@ -178,6 +176,7 @@ include '../includes/header.php';
                                         WHERE b.rideID=r.rideID
                                         AND s.stationID=r.stationID 
                                         AND TIMESTAMP(r.departureDate, r.arrivalLeavingTime) BETWEEN c.startDate AND c.endDate 
+                                        AND TIMESTAMP(r.departureDate, r.arrivalLeavingTime) <= NOW()
                                         AND b.status = 'Confirmed' 
                                         AND st.settingID = 'SET01' 
                                         AND NOW() BETWEEN c.startDate AND c.endDate;";
@@ -192,14 +191,40 @@ include '../includes/header.php';
 
                 if(mysqli_num_rows($resultChallenge)>0){
                     $row = mysqli_fetch_assoc($resultChallenge);
+                    $endDate = date_format(date_create($row['endDate']), 'd/m/Y');
+
+                    $queryJoined = "SELECT challengerID FROM challenger WHERE challengeID = '{$row['challengeID']}' AND userID = '{$_SESSION['userID']}';";
+                    $joined = mysqli_num_rows(mysqli_query($conn, $queryJoined));
+
+                    if($joined > 0){
+                        $joinButton = "<button type='button' class='joinBtn joined' disabled>Joined</button>";
+                    }
+                    else{
+                        $joinButton =
+                        "<form action='challenges.php' method='post'>
+                            <input type='hidden' name='challengeID' value='{$row['challengeID']}'>
+                            <input type='submit' name='join' value='Join challenge' class='joinBtn'>
+                        </form>";
+                    }
+
                     echo 
-                    "<h4>{$row['name']}</h4>
-                    {$row['description']}<br>
-                    Total CO2 saved<br>
-                    <progress value='{$total}' max='{$row['target']}'></progress>";
+                    "<div class='challengeBox'>
+                        <h4>{$row['name']}</h4>
+                        <p class='challengeDesc'>{$row['description']}</p>
+                        <div class='infoRow'>
+                            <span>Total CO2 saved</span>
+                            <b>{$total} / {$row['target']} kg</b>
+                        </div>
+                        <progress value='{$total}' max='{$row['target']}'></progress>
+                        <div class='infoRow'>
+                            <span>Ends</span>
+                            <b>{$endDate}</b>
+                        </div>
+                        {$joinButton}
+                    </div>";
                 }
                 else{
-                    echo "You are not in a challenge yet, join a challenge now?<br><a href='challenges.php' class='linkBtn'>Yes</a>";
+                    echo "<p class='emptyNote'>No challenge running right now, check back later</p>";
                 }
             ?>
         </div>
