@@ -220,7 +220,7 @@
                         </div>
                         <div class='infoRow'>
                             <span>Reward</span>
-                            <b class='rewardBadge'><img src='../{$row['iconPath']}' alt=''>{$row['badgeName']}</b>
+                            <b class='rewardBadge'><img src='../assets/badge/{$row['iconPath']}' alt=''>{$row['badgeName']}</b>
                         </div>
                         {$joinButton}
                     </div>";
@@ -280,7 +280,7 @@
                         echo
                         "<div class='{$boxClass}'>
                             <div class='boxToLeft'>
-                                <img src='../{$row['iconPath']}' class='badgeIcon' alt=''>
+                                <img src='../assets/badge/{$row['iconPath']}' class='badgeIcon' alt=''>
                                 <div class='badgeText'>
                                     <h4>{$name}</h4>
                                     {$description}
