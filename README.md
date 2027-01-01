@@ -10,12 +10,18 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 
 ### Database
 
-* **`cpu_carpool_full.sql`**
+* **`sql/cpu_carpool_full_presentation.sql`**
   * One file: creates `cpu_carpool`, all 14 tables and the test data (password `test1234`)
   * Dates are based on the import day, so there is always past / this week / next week data
+  * Demo data for Daniel (TP000020): past weeks, this week and next week rides with passengers
   * `booking.status` includes `Cancelled`
   * `badge.type` column (Rides, CO2, Passengers, FullRide, FullWeek, Challenges, Challenge)
+  * `badge.iconPath` is only the file name (images in `assets/badge/`)
+  * `user.travelDuration` (minutes from station to APU)
+  * UNIQUE (challengeID, userID) on `challenger`, UNIQUE (userID, badgeID) on `user_badge`
   * 13 badges, 3 challenges (past / current / upcoming)
+* **`sql/add_unique_keys.sql`, `sql/add_travel_duration.sql`**
+  * Run once to update an old database without re-importing
 
 ---
 
@@ -44,8 +50,13 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 * **Access control**
   * `auth.php`: not logged in or role ≠ Driver → login page
   * `$sharedRoles` for shared pages: wrong role → own dashboard, logged out → login
+  * Suspended users are logged out on their next click
+* **Verification**
+  * Pending / Rejected drivers see "Awaiting admin verification" (or the reason) and cannot add rides or accept passengers
 * **Notification badge**
-  * Bell number = notifications newer than the `lastSeenNoti` cookie
+  * Bell number = notifications newer than the user's own `lastSeenNoti_<userID>` cookie
+* **Notifications**
+  * `includes/notification.php`: `addNotification()` used by every role
 * **Page setup**
   * `$requiredRole`, `$pageTitle`, `$activePage` (active tab), `$extraCss`
 * **Database**
@@ -71,8 +82,9 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
   * Each item opens the Notifications page
   * Empty state: "No notifications"
 * **Current challenge**
-  * Name, description, `<progress>` bar
-  * Empty state: "You are not in a challenge yet" + link to Challenges & Badges
+  * Name, description, "x / y kg" total, `<progress>` bar, end date
+  * Join challenge button (or "Joined")
+  * Empty state: "No challenge running right now"
 
 #### CSS
 * **Statistics**
@@ -93,8 +105,8 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 * **Latest notifications**
   * Where userID = this driver or target = All / Driver, newest first, show 3
 * **Current challenge**
-  * Challenge the driver joined where NOW() is between startDate and endDate
-  * Shared total CO2 within the challenge period
+  * Running challenge (NOW() between startDate and endDate), joined or not
+  * Shared total CO2: this challenge only, bookings where the driver or passenger joined, rides already happened
 
 ---
 
@@ -104,25 +116,43 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 * **Page title**
   * "My Rides"
 * **Add ride slot**
-  * Day select, time (hour + minute selects), direction select
+  * Day select (next week's Mon–Fri dates), time (hour + minute selects), direction select
   * Submit + Reset buttons
-* **Rides list**
-  * Date and time of each ride
+* **Rides**
+  * This week / Next week tabs, Mon–Fri day tabs
+  * Each ride in its own card: time, direction icons, station, seats x / y, status chip
+    (Done / Full / Today / Open / x request(s)), "Ride 1 / Ride 2" when a day has two rides
+  * Change time / direction + Save changes (until 48 hours before), Cancel ride (until it starts)
+  * Empty state: "No ride on this day"
+* **Ride history**
+  * Every past ride, newest first: date tile, day + time, direction, passengers x / y (+ Full), kg CO2
+  * 4 rows visible, the rest scroll inside the box
 
 #### CSS
 * **Add ride slot**
   * Form groups with labels, styled dropdowns (grey placeholder until chosen)
   * Hour : minute row, full-width Add button + outline Reset button
+* **Rides / history**
+  * Tabs reuse the leaderboard tab style, cards reuse `boxContainer`, `infoRow`, `seatChip`
+  * `.historyList` (4-row scroll box), `.dateTile`
 
 #### JS
-* **Add ride slot**
-  * Fill day options with next week's Monday–Friday dates
+* **Cancel ride**
+  * Confirm box before cancelling
 
 #### PHP
-* **Week dates**
-  * Next week's Monday (skips a week on Sunday)
-* **Rides list**
-  * Query this driver's rides in next week with station name
+* **Add ride slot**
+  * Only approved drivers, closed on Sunday, day must be next week, time 07:00–18:45, To / From
+  * No second ride in the same direction on the same day (up to 10 rides a week)
+  * New rideID (RDnnnnnnn) with the driver's station, prepared statement
+* **Rides**
+  * `?week=` / `?day=` pick the tab (defaults to today)
+  * COUNT confirmed and pending bookings per ride
+* **Edit / Cancel**
+  * Only the driver's own rides; edit only ≥ 48 hours before
+  * Passengers get "Ride changed" / "Ride cancelled" notifications; cancel removes the bookings and the ride
+* **Ride history**
+  * Rides already happened, LEFT JOIN confirmed bookings + GROUP BY, CO2 = passengers × distance × co2KgPerKm
 
 ---
 
@@ -164,6 +194,8 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
   * Decline: Rejected
   * Prepared statements
   * Redirect back after the update (Post/Redirect/Get)
+* **Seats**
+  * After Accept, seats are counted again so the last seat cannot be given twice
 * **Loyal requests**
   * Approve → Ongoing, Decline → Cancelled
   * End (any day): Ongoing → Cancelled + notify the passenger
@@ -174,7 +206,7 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 
 ---
 
-### Driver – Challenges & Badges
+### Driver – Challenges & Badges (code now in `sharedPages/challenges.php`)
 
 #### HTML
 * **Page title + description**
@@ -305,30 +337,50 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 
 ---
 
-## **Progressing**
-
-### Driver – My Rides
+### Shared – Challenges & Badges (`sharedPages/challenges.php`)
 
 #### HTML
-* **Rides list**
-  * Add seats x / y, status chip, Edit / Cancel buttons
-  * Empty state: "No rides this week"
+* **Current challenge**
+  * Name, description, total x / y kg, participants, end date, reward badge, Join / Joined
+* **Badges**
+  * "x / y unlocked", badge rows with icon, progress bar or unlock date
 
-#### CSS
-* **Rides list**
-  * Style the ride items
+#### PHP
+* **Access**
+  * `driver/challenges.php` and `passenger/challenges.php` set `$requiredRole` and include this file
+* **Badges per role**
+  * Only badges for All or the user's own role are shown and awarded
+  * Driver stats: rides with passengers, CO2, passengers, full rides, full weeks
+  * Passenger stats: own completed rides, own CO2, full weeks
+* **Join**
+  * Only a running challenge, once per user (INSERT IGNORE + UNIQUE)
+
+---
+
+### Shared – Profile (driver parts)
+
+#### HTML
+* **Car details**
+  * Car picture, car plate, verification status, upload a new car picture
+  * Seats for passengers (1–6), fee per passenger with suggested fee and allowed range
+* **Travel time**
+  * Minutes from station to APU (in the Timetable section, Passenger and Driver)
+
+#### JS
+* **Fee**
+  * `checkFee()`: "Within / Outside the allowed range" while typing
+
+#### PHP
+* **Car details**
+  * Suggested fee = distance × fuelUseLPer100km ÷ 100 × petrolPricePerLitre, allowed ±20%, empty = suggested
+  * Seats cannot be lower than the most confirmed passengers on an upcoming ride
+  * Car picture: PNG / JPG / WEBP, max 5 MB, saved in `uploads/cars/`
+* **Travel time**
+  * 0–180 minutes, saved in `user.travelDuration`
 
 ---
 
 ## **Planned to do**
-
-### Driver – Shared Layout (header, footer, menu)
-
-#### PHP
-* **Verification**
-  * Show "Awaiting admin verification" if verifyStatus ≠ Approved
-
----
 
 ### Driver – Dashboard
 
@@ -338,14 +390,8 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 * **Next ride**
   * "View ride" button → My Rides
 * **Current challenge**
-  * "x / y kg" text, participants, end date
+  * Participants count
   * "View challenge" button → Challenges & Badges
-
-#### PHP
-* **Current challenge**
-  * Show the running challenge even if the driver hasn't joined (with a Join link)
-  * Participant count from challenger
-  * Count only rides that already happened (same as the Challenges page)
 
 ---
 
@@ -354,55 +400,14 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 #### HTML
 * **Page title**
   * Short description
-* **Week tabs**
-  * This week / Next week
 * **Add ride slot**
   * "Use timetable" option (fills time from timetable)
-* **Edit ride**
-  * Form (day, time, direction) + Save / Close
 * **Cancel confirm**
-  * In-page confirm box (not alert())
-
-#### CSS
-* **Week tabs**
-  * Segmented tab style, active tab dark
-* **Rides list**
-  * Ride item layout, status chip
-  * Disabled Edit style when within 48 hours
-* **Edit / Cancel**
-  * Modal or inline box style
+  * In-page confirm box (instead of the browser confirm box)
 
 #### JS
-* **Week tabs**
-  * Switch week (or reload with ?week=this / next)
 * **Add ride slot**
-  * Day dropdown dates for next week's Monday–Friday
-  * "Use timetable": pickup = class start − travel duration (To APU only)
-* **Edit / Cancel**
-  * Open / close edit form, prefill values
-  * Show / hide cancel confirm box
-
-#### PHP
-* **Week dates**
-  * This week: monday this week → friday this week
-* **Booking window**
-  * Allow adding next week's rides only Monday 00:00 – Saturday 23:59
-  * Check again on submit, not only on page load
-* **Add ride slot**
-  * Save the submitted ride (POST handler)
-  * Validate day / time / direction
-  * Generate rideID (RDnnnnnnn), use driver's stationID
-  * Insert with prepared statement
-* **Rides list**
-  * COUNT confirmed bookings + maxSeat
-  * Sort by date and time
-* **Edit ride**
-  * Allow only if ≥ 48 hours before departure
-  * Update ride
-  * Notify each confirmed passenger (`addNotification()`)
-* **Cancel ride**
-  * Set all its bookings to Cancelled
-  * Notify confirmed passengers
+  * "Use timetable": pickup = class start − travel duration (To APU), class end (From APU)
 
 ---
 
@@ -414,29 +419,8 @@ https://claude.ai/artifact/5rFAvRW2U7YhXz8fdGRAeN
 
 ---
 
-### Driver – Profile (driver parts)
-
-#### HTML
-* **Car details**
-  * Car image, car plate, max seats, preferred fee
-  * Suggested fee + allowed range text
-* **Travel duration**
-  * Minutes from station to APU
-
-#### CSS
-* **Car details**
-  * Car image preview box
+### Shared – Profile (driver parts)
 
 #### JS
 * **Car details**
-  * Live hint while typing fee: inside / outside ±20% range
-  * Preview the chosen car image before upload
-
-#### PHP
-* **Car details**
-  * Suggested fee = distance × fuelUseLPer100km ÷ 100 × petrolPricePerLitre
-  * Save preferred fee only if within ±20%
-  * Save max seats (not below current confirmed bookings)
-  * Upload car image (check type + size, save path)
-* **Travel duration**
-  * Save (DB column or cookie — decide)
+  * Preview the chosen car picture before upload
