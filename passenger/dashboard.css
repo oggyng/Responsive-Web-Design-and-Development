@@ -135,7 +135,6 @@
 .challenge { grid-area: challenge; animation-delay: 0.14s; }
 .notifs { grid-area: notifs; animation-delay: 0.2s; }
 
-/* The large ticket is the first place the passenger's eye lands. */
 .ticket {
     grid-area: ride;
     display: grid;
@@ -263,8 +262,6 @@
 }
 .empty-ride-main .card-title { font-size: clamp(1.15rem, 2.5vw, 1.55rem); }
 .empty-copy { max-width: 520px; color: var(--sub); font-size: 1.12rem; }
-
-/* Three quick comparisons, all with the same visual grammar. */
 .stats-heading { align-items: flex-end; margin-bottom: 22px; }
 .stats-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 
@@ -366,7 +363,6 @@
 .challenge-join { align-self: flex-start; }
 .challenge-empty { align-items: flex-start; padding: 6px 0; text-align: left; }
 
-/* Announcements have a quieter, editorial list treatment. */
 .notif-list {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

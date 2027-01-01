@@ -2,10 +2,62 @@
 $requiredRole = 'Admin';
 $pageTitle    = 'Driver Verification';
 $activePage   = 'verify';
-$base         = '../';
 $extraCss     = ['admin/admin.css'];
 
+require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../dbconn.php';
+require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/../includes/notification.php';
+
+// CHANGED: Resolve a readable target name for the user and driver history log.
+function driverVerificationTargetName(mysqli $conn, string $userId): string {
+    try {
+        $stmt = $conn->prepare("SELECT name FROM `user` WHERE userID = ? LIMIT 1");
+        $stmt->bind_param('s', $userId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        $name = trim((string)($row['name'] ?? ''));
+        return $name !== '' ? $name : $userId;
+    } catch (Throwable $e) {
+        return $userId;
+    }
+}
+
+function cancelDriverFutureRides(mysqli $conn, string $driverID): void {
+    $stmt = $conn->prepare("SELECT b.bookingID, b.passengerID, r.departureDate, r.arrivalLeavingTime
+        FROM `booking` b
+        JOIN `ride` r ON r.rideID = b.rideID
+        WHERE r.driverID = ? AND b.status IN ('Pending', 'Confirmed')
+        AND TIMESTAMP(r.departureDate, r.arrivalLeavingTime) > NOW()");
+    $stmt->bind_param('s', $driverID);
+    $stmt->execute();
+    $bookings = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $stmt->close();
+
+    foreach ($bookings as $b) {
+        $cancel = $conn->prepare("UPDATE `booking` SET `status` = 'Cancelled' WHERE `bookingID` = ?");
+        $cancel->bind_param('s', $b['bookingID']);
+        $cancel->execute();
+        $cancel->close();
+        $rideLabel = date('D, d M', strtotime($b['departureDate'])) . ' ' . date('h:i A', strtotime($b['arrivalLeavingTime']));
+        addNotification($conn, $b['passengerID'], 'Ride cancelled', 'Your ride on ' . $rideLabel . ' was cancelled because the driver is no longer verified.');
+    }
+
+    $stmt = $conn->prepare("SELECT `loyalID`, `passengerID`, `day` FROM `loyal` WHERE `driverID` = ? AND `status` IN ('Pending', 'Ongoing')");
+    $stmt->bind_param('s', $driverID);
+    $stmt->execute();
+    $loyals = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $stmt->close();
+
+    foreach ($loyals as $l) {
+        $cancel = $conn->prepare("UPDATE `loyal` SET `status` = 'Cancelled' WHERE `loyalID` = ?");
+        $cancel->bind_param('s', $l['loyalID']);
+        $cancel->execute();
+        $cancel->close();
+        addNotification($conn, $l['passengerID'], 'Loyal ride ended', 'Your weekly ride on ' . $l['day'] . ' has ended because the driver is no longer verified.');
+    }
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
@@ -13,13 +65,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'approve_driver' && $userId !== '') {
         $today = date('Y-m-d');
+        $targetName = driverVerificationTargetName($conn, $userId);
         $stmt = $conn->prepare("UPDATE `driver` SET `verifyStatus` = 'Approved', `verifyReason` = NULL, `verifiedDate` = ? WHERE `userID` = ?");
         $stmt->bind_param('ss', $today, $userId);
         $stmt->execute();
+        $changed = $stmt->affected_rows > 0;
+        $stmt->close();
 
-        $uStmt = $conn->prepare("UPDATE `user` SET `status` = 'Active' WHERE `userID` = ?");
+        $uStmt = $conn->prepare("UPDATE `user` SET `status` = 'Active' WHERE `userID` = ? AND `status` <> 'Suspended'");
         $uStmt->bind_param('s', $userId);
         $uStmt->execute();
+        $uStmt->close();
+        // Notify the driver after approval.
+        if ($changed) {
+            addNotification($conn, $userId, 'Driver verification approved', 'Your driver verification has been approved.');
+            // CHANGED: Record approval in the shared user/driver history.
+            append_admin_log('Approved driver verification', $userId, $targetName, 'Driver Verification', 'Verification approved');
+        }
 
         header("Location: driver-verification.php?tab=Pending");
         exit;
@@ -33,18 +95,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $today = date('Y-m-d');
+        $targetName = driverVerificationTargetName($conn, $userId);
         $stmt = $conn->prepare("UPDATE `driver` SET `verifyStatus` = 'Rejected', `verifyReason` = ?, `verifiedDate` = ? WHERE `userID` = ?");
         $stmt->bind_param('sss', $reason, $today, $userId);
         $stmt->execute();
+        $changed = $stmt->affected_rows > 0;
+        $stmt->close();
+        // Include the rejection reason in the driver's notification.
+        if ($changed) {
+            addNotification($conn, $userId, 'Driver verification rejected', 'Your driver verification was rejected. Reason: ' . $reason);
+            cancelDriverFutureRides($conn, $userId);
+            // CHANGED: Record rejection and its reason in the shared history.
+            append_admin_log('Rejected driver verification', $userId, $targetName, 'Driver Verification', 'Reason: ' . $reason);
+        }
 
         header("Location: driver-verification.php?tab=Pending");
         exit;
     }
 
     if ($action === 'set_pending' && $userId !== '') {
+        $targetName = driverVerificationTargetName($conn, $userId);
         $stmt = $conn->prepare("UPDATE `driver` SET `verifyStatus` = 'Pending', `verifyReason` = NULL, `verifiedDate` = NULL WHERE `userID` = ?");
         $stmt->bind_param('s', $userId);
         $stmt->execute();
+        $changed = $stmt->affected_rows > 0;
+        $stmt->close();
+        if ($changed) {
+            addNotification($conn, $userId, 'Driver verification reopened', 'Your driver verification is pending again. Your upcoming rides and weekly rides were cancelled.');
+            cancelDriverFutureRides($conn, $userId);
+            // CHANGED: Record re-opening a driver's verification in the shared history.
+            append_admin_log('Returned driver verification to Pending', $userId, $targetName, 'Driver Verification', 'Verification moved to Pending');
+        }
 
         header("Location: driver-verification.php?tab=Pending");
         exit;
@@ -100,19 +181,6 @@ if ($res) {
     }
 }
 
-function getInitials(string $name): string
-{
-    $parts = preg_split('/\s+/', trim($name));
-    $initials = '';
-    foreach ($parts as $p) {
-        if ($p !== '') {
-            $initials .= strtoupper(substr($p, 0, 1));
-        }
-        if (strlen($initials) === 2) break;
-    }
-    return $initials !== '' ? $initials : 'DR';
-}
-
 function resolveMediaUrl(string $path, string $base = '../'): string
 {
     $clean = trim($path);
@@ -137,219 +205,215 @@ function resolveMediaUrl(string $path, string $base = '../'): string
 include __DIR__ . '/../includes/head.php';
 include __DIR__ . '/../includes/header.php';
 ?>
-<link rel="stylesheet" href="admin.css" />
 <style>
   main#main.dv-page {
-    display: block !important;
-    width: 100% !important;
-    max-width: 1280px !important;
-    margin: 0 auto !important;
-    padding: 20px 24px 36px !important;
-    box-sizing: border-box !important;
+    display: block;
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 20px 24px 36px;
   }
-  .dv-page-title {
-    margin: 0 0 8px !important;
-    font-size: 20px !important;
-    font-weight: 800 !important;
-    color: var(--hd) !important;
+  main#main.dv-page .dv-page-title {
+    margin: 0 0 8px;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--hd);
   }
-  .dv-tabs {
-    display: flex !important;
-    gap: 8px !important;
-    flex-wrap: wrap !important;
-    margin-bottom: 10px !important;
+  main#main.dv-page .dv-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
   }
-  .dv-tab {
-    display: inline-flex !important;
-    align-items: center !important;
-    padding: 5px 14px !important;
-    border-radius: 999px !important;
-    text-decoration: none !important;
-    font-weight: 700 !important;
-    font-size: 13px !important;
-    border: 1px solid var(--bd) !important;
-    background: var(--chip) !important;
-    color: var(--tx) !important;
+  main#main.dv-page .dv-tab {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 14px;
+    border-radius: 999px;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 13px;
+    border: 1px solid var(--bd);
+    background: var(--chip);
+    color: var(--tx);
   }
-  .dv-tab.active {
-    background: var(--ac) !important;
-    color: var(--onac) !important;
-    border-color: var(--ac) !important;
+  main#main.dv-page .dv-tab.active {
+    background: var(--ac);
+    color: var(--onac);
+    border-color: var(--ac);
   }
-  .dv-grid {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 20px !important;
-    width: 100% !important;
-    align-items: start !important;
+  main#main.dv-page .dv-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    width: 100%;
+    align-items: start;
   }
   @media (max-width: 900px) {
-    .dv-grid {
-      grid-template-columns: 1fr !important;
+    main#main.dv-page .dv-grid {
+      grid-template-columns: 1fr;
     }
   }
-  .dv-card {
-    width: 100% !important;
-    background: var(--card) !important;
-    border: 1px solid var(--bd) !important;
-    border-radius: 14px !important;
-    padding: 12px 16px !important;
-    box-shadow: 0 3px 0 var(--shadow) !important;
-    box-sizing: border-box !important;
+  main#main.dv-page .dv-card {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--bd);
+    border-radius: 14px;
+    padding: 12px 16px;
+    box-shadow: 0 3px 0 var(--shadow);
   }
-  .dv-head {
-    display: flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    margin-bottom: 8px !important;
+  main#main.dv-page .dv-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
   }
-  .dv-avatar {
-    width: 28px !important;
-    height: 28px !important;
-    border-radius: 50% !important;
-    background: var(--acc) !important;
-    border: 1px solid var(--bd) !important;
-    color: var(--hd) !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    font-size: 11px !important;
-    font-weight: 800 !important;
-    flex-shrink: 0 !important;
+  main#main.dv-page .dv-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--acc);
+    border: 1px solid var(--bd);
+    color: var(--hd);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    flex-shrink: 0;
   }
-  .dv-name {
-    font-size: 15px !important;
-    font-weight: 700 !important;
-    color: var(--hd) !important;
+  main#main.dv-page .dv-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--hd);
   }
-  .dv-uid {
-    font-size: 12.5px !important;
-    color: var(--mu) !important;
+  main#main.dv-page .dv-uid {
+    font-size: 12.5px;
+    color: var(--mu);
   }
-  .dv-photos {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 10px !important;
-    margin-bottom: 8px !important;
+  main#main.dv-page .dv-photos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 8px;
   }
-  .dv-photo-slot {
-    border: 1px dashed var(--bd) !important;
-    border-radius: 10px !important;
-    height: 82px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    overflow: hidden !important;
-    background: var(--chip) !important;
-    cursor: pointer !important;
+  main#main.dv-page .dv-photo-slot {
+    border: 1px dashed var(--bd);
+    border-radius: 10px;
+    height: 82px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: var(--chip);
+    cursor: pointer;
   }
-  .dv-photo-slot img {
-    width: 100% !important;
-    height: 100% !important;
-    object-fit: cover !important;
-    display: block !important;
+  main#main.dv-page .dv-photo-slot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
   }
-  .dv-photo-placeholder {
-    font-size: 12px !important;
-    color: var(--mu) !important;
-    text-align: center !important;
-    padding: 6px !important;
+  main#main.dv-page .dv-photo-placeholder {
+    font-size: 12px;
+    color: var(--mu);
+    text-align: center;
+    padding: 6px;
   }
-  .dv-photo-caption {
-    text-align: center !important;
-    font-size: 11px !important;
-    color: var(--mu) !important;
-    margin-top: 3px !important;
+  main#main.dv-page .dv-photo-caption {
+    text-align: center;
+    font-size: 11px;
+    color: var(--mu);
+    margin-top: 3px;
   }
-  .dv-meta {
-    display: grid !important;
-    grid-template-columns: 85px 1fr !important;
-    row-gap: 3px !important;
-    column-gap: 10px !important;
-    font-size: 13px !important;
-    margin-bottom: 8px !important;
+  main#main.dv-page .dv-meta {
+    display: grid;
+    grid-template-columns: 85px 1fr;
+    row-gap: 3px;
+    column-gap: 10px;
+    font-size: 13px;
+    margin-bottom: 8px;
   }
-  .dv-meta-label {
-    color: var(--mu) !important;
+  main#main.dv-page .dv-meta-label {
+    color: var(--mu);
   }
-  .dv-meta-val {
-    font-weight: 600 !important;
-    color: var(--tx) !important;
+  main#main.dv-page .dv-meta-val {
+    font-weight: 600;
+    color: var(--tx);
   }
-  .dv-check-title {
-    font-size: 12px !important;
-    color: var(--mu) !important;
-    font-weight: 600 !important;
-    margin-bottom: 4px !important;
+  main#main.dv-page .dv-check-title {
+    font-size: 12px;
+    color: var(--mu);
+    font-weight: 600;
+    margin-bottom: 4px;
   }
-  .dv-check-row {
-    display: flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    font-size: 12px !important;
-    color: var(--tx) !important;
-    margin: 0 0 4px !important;
-    cursor: pointer !important;
+  main#main.dv-page .dv-check-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--tx);
+    margin: 0 0 4px;
+    cursor: pointer;
   }
-  .dv-check-row input[type="checkbox"] {
-    width: 15px !important;
-    height: 15px !important;
-    margin: 0 !important;
-    accent-color: var(--p1) !important;
+  main#main.dv-page .dv-check-row input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: var(--p1);
   }
-  .dv-reason-label {
-    display: block !important;
-    font-size: 12px !important;
-    color: var(--mu) !important;
-    font-weight: 600 !important;
-    margin: 6px 0 4px !important;
+  main#main.dv-page .dv-reason-label {
+    display: block;
+    font-size: 12px;
+    color: var(--mu);
+    font-weight: 600;
+    margin: 6px 0 4px;
   }
-  .dv-textarea {
-    width: 100% !important;
-    min-height: 38px !important;
-    height: 38px !important;
-    border-radius: 10px !important;
-    padding: 6px 10px !important;
-    background: var(--chip) !important;
-    border: 1px solid var(--bd) !important;
-    color: var(--tx) !important;
-    font-family: inherit !important;
-    font-size: 12px !important;
-    resize: vertical !important;
-    box-sizing: border-box !important;
+  main#main.dv-page .dv-textarea {
+    width: 100%;
+    min-height: 38px;
+    height: 38px;
+    border-radius: 10px;
+    padding: 6px 10px;
+    background: var(--chip);
+    border: 1px solid var(--bd);
+    color: var(--tx);
+    font-family: inherit;
+    font-size: 12px;
+    resize: vertical;
   }
-  .dv-hint-err {
-    text-align: right !important;
-    font-size: 11px !important;
-    color: var(--danger) !important;
-    min-height: 0 !important;
-    margin-top: 2px !important;
+  main#main.dv-page .dv-hint-err {
+    text-align: right;
+    font-size: 11px;
+    color: var(--danger);
+    min-height: 0;
+    margin-top: 2px;
   }
-  .dv-actions {
-    display: flex !important;
-    gap: 8px !important;
-    margin-top: 4px !important;
-    align-items: center !important;
+  main#main.dv-page .dv-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+    align-items: center;
   }
-  .dv-btn-approve {
-    background: var(--ac) !important;
-    color: var(--onac) !important;
-    border: 1px solid var(--ac) !important;
-    border-radius: 999px !important;
-    padding: 5px 14px !important;
-    font-size: 12.5px !important;
-    font-weight: 700 !important;
-    cursor: pointer !important;
+  main#main.dv-page .dv-btn-approve {
+    background: var(--ac);
+    color: var(--onac);
+    border: 1px solid var(--ac);
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
   }
-  .dv-btn-reject {
-    background: transparent !important;
-    color: var(--danger) !important;
-    border: 1.5px solid var(--danger) !important;
-    border-radius: 999px !important;
-    padding: 5px 14px !important;
-    font-size: 12.5px !important;
-    font-weight: 700 !important;
-    cursor: pointer !important;
+  main#main.dv-page .dv-btn-reject {
+    background: transparent;
+    color: var(--danger);
+    border: 1.5px solid var(--danger);
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
   }
 </style>
 
@@ -376,7 +440,7 @@ include __DIR__ . '/../includes/header.php';
     <div class="dv-grid">
       <?php foreach ($drivers as $idx => $d): ?>
         <?php
-          $initials   = getInitials($d['name'] ?? '');
+          $initials   = adminGetInitials($d['name'] ?? '', 'DR');
           $plate      = $d['carPlateNumber'] ?? '';
           $driverName = $d['name'] ?? '';
           $uid        = $d['userID'] ?? '';
@@ -493,5 +557,6 @@ include __DIR__ . '/../includes/header.php';
 
 <div id="modal" onclick="if (event.target == this) closeModal();"><div class="card" id="mc"></div></div>
 <div id="toast"></div>
+<script src="admin.js"></script>
 <script src="driver-verification.js"></script>
 <?php include __DIR__ . '/../includes/footer.php'; ?>

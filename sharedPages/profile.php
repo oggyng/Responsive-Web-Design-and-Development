@@ -23,7 +23,103 @@
             $userPhoneNum = $row['phoneNumber'];
             $userStation = $row['stationID'];
             $userCurrentPassword = $row['password'];
+            $userTravel = $row['travelDuration'];
+            $stationDistance = $row['distance'];
         }
+    }
+
+    $isDriver = ($_SESSION['role'] == 'Driver');
+    if($isDriver){
+        $resultDriver = mysqli_query($conn, "SELECT * FROM driver WHERE userID = '{$_SESSION['userID']}'");
+        $driver = mysqli_fetch_assoc($resultDriver);
+
+        $resultSetting = mysqli_query($conn, "SELECT * FROM setting WHERE settingID = 'SET01'");
+        $setting = mysqli_fetch_assoc($resultSetting);
+        $suggestedFee = round($stationDistance * $setting['fuelUseLPer100km'] / 100 * $setting['petrolPricePerLitre'], 2);
+        $minFee = round($suggestedFee * 0.8, 2);
+        $maxFee = round($suggestedFee * 1.2, 2);
+
+        $queryBooked = "SELECT COUNT(b.bookingID) AS booked
+                        FROM ride r
+                        JOIN booking b ON b.rideID = r.rideID AND b.status = 'Confirmed'
+                        WHERE r.driverID = '{$_SESSION['userID']}'
+                        AND TIMESTAMP(r.departureDate, r.arrivalLeavingTime) > NOW()
+                        GROUP BY r.rideID
+                        ORDER BY booked DESC
+                        LIMIT 1;
+                        ";
+        $resultBooked = mysqli_query($conn, $queryBooked);
+        $mostBooked = 0;
+        if(mysqli_num_rows($resultBooked) > 0){
+            $mostBooked = mysqli_fetch_assoc($resultBooked)['booked'];
+        }
+    }
+
+    if(isset($_POST['saveCar']) && $isDriver){
+        $newSeat = (int)$_POST['maxSeat'];
+        $newFee = trim($_POST['preferredPrice']);
+
+        if($newSeat < 1 || $newSeat > 6){
+            $_SESSION['profileMessage'] = 'Seats must be between 1 and 6.';
+        }
+        else if($newSeat < $mostBooked){
+            $_SESSION['profileMessage'] = 'One of your upcoming rides already has ' . $mostBooked . ' passengers, so seats cannot be lower than that.';
+        }
+        else if($newFee != '' && (!is_numeric($newFee) || $newFee < $minFee || $newFee > $maxFee)){
+            $_SESSION['profileMessage'] = 'Fee must be between RM ' . $minFee . ' and RM ' . $maxFee . '.';
+        }
+        else{
+            if($newFee == ''){
+                $stmt = mysqli_prepare($conn, "UPDATE driver SET maxSeat = ?, preferredPrice = NULL WHERE userID = ?");
+                mysqli_stmt_bind_param($stmt, "is", $newSeat, $_SESSION['userID']);
+            }
+            else{
+                $stmt = mysqli_prepare($conn, "UPDATE driver SET maxSeat = ?, preferredPrice = ? WHERE userID = ?");
+                mysqli_stmt_bind_param($stmt, "ids", $newSeat, $newFee, $_SESSION['userID']);
+            }
+            mysqli_stmt_execute($stmt);
+            $_SESSION['profileMessage'] = 'Car details saved.';
+        }
+        header('Location: profile.php');
+        exit;
+    }
+
+    if(isset($_POST['saveCarImage']) && $isDriver){
+        if(isset($_FILES['carImage']) && $_FILES['carImage']['error'] == 0){
+            $fileType = $_FILES['carImage']['type'];
+            if($_FILES['carImage']['size'] > 5 * 1024 * 1024){
+                $_SESSION['profileMessage'] = 'Car picture must be 5 MB or smaller.';
+            }
+            else if($fileType == 'image/png' || $fileType == 'image/jpeg' || $fileType == 'image/webp'){
+                if($fileType == 'image/png'){
+                    $extension = 'png';
+                }
+                else if($fileType == 'image/jpeg'){
+                    $extension = 'jpg';
+                }
+                else{
+                    $extension = 'webp';
+                }
+                if(!is_dir('../uploads/cars')){
+                    mkdir('../uploads/cars', 0755, true);
+                }
+                $carPath = 'uploads/cars/' . $_SESSION['userID'] . '_' . time() . '.' . $extension;
+                move_uploaded_file($_FILES['carImage']['tmp_name'], '../' . $carPath);
+
+                $stmt = mysqli_prepare($conn, "UPDATE driver SET carImagePath = ? WHERE userID = ?");
+                mysqli_stmt_bind_param($stmt, "ss", $carPath, $_SESSION['userID']);
+                mysqli_stmt_execute($stmt);
+                $_SESSION['profileMessage'] = 'Car picture updated.';
+            }
+            else{
+                $_SESSION['profileMessage'] = 'Please choose a PNG, JPG or WEBP picture.';
+            }
+        }
+        else{
+            $_SESSION['profileMessage'] = 'Please choose a picture first.';
+        }
+        header('Location: profile.php');
+        exit;
     }
 
     if(isset($_POST['savePicture'])){
@@ -88,6 +184,10 @@
 
     if(isset($_POST['saveTimetable']) && $hasTimetable){
         $timetableError = '';
+        $travel = trim($_POST['travelDuration']);
+        if($travel != '' && (!is_numeric($travel) || $travel < 0 || $travel > 180)){
+            $timetableError = 'Travel time must be between 0 and 180 minutes.';
+        }
         for($i=0;$i<5;$i++){
             $start = $_POST['start' . $i];
             $end = $_POST['end' . $i];
@@ -105,6 +205,17 @@
         else{
             $stmt = mysqli_prepare($conn, "DELETE FROM timetable WHERE userID = ?");
             mysqli_stmt_bind_param($stmt, "s", $_SESSION['userID']);
+            mysqli_stmt_execute($stmt);
+
+            if($travel == ''){
+                $stmt = mysqli_prepare($conn, "UPDATE user SET travelDuration = NULL WHERE userID = ?");
+                mysqli_stmt_bind_param($stmt, "s", $_SESSION['userID']);
+            }
+            else{
+                $travel = (int)$travel;
+                $stmt = mysqli_prepare($conn, "UPDATE user SET travelDuration = ? WHERE userID = ?");
+                mysqli_stmt_bind_param($stmt, "is", $travel, $_SESSION['userID']);
+            }
             mysqli_stmt_execute($stmt);
 
             for($i=0;$i<5;$i++){
@@ -241,11 +352,65 @@
             </form>
         </div>
 
+        <?php if ($isDriver): ?>
+        <div class="contentContainer">
+            <h2>Car details</h2>
+            <div class="boxContainer">
+                <div class="boxToLeft">
+                    <img class="reqPicture" src="<?= '../' . htmlspecialchars($driver['carImagePath']) ?>" alt="Your car" style="width: 140px; height: 100px; border-radius: 12px;">
+                    <div>
+                        <h3><?= htmlspecialchars($driver['carPlateNumber']) ?></h3>
+                        <p>Verification: <?= $driver['verifyStatus'] ?></p>
+                    </div>
+                </div>
+            </div>
+
+            <form class="contact-form" action="profile.php" method="post" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label class="inputLabel" for="carImage">Change car picture (PNG, JPG or WEBP, max 5 MB)</label>
+                    <input type="file" name="carImage" id="carImage" accept="image/png, image/jpeg, image/webp" required>
+                </div>
+                <input class="resetBtn submit-btn" type="submit" name="saveCarImage" value="Upload car picture">
+            </form>
+
+            <form class="rideForm contact-form" action="profile.php" method="post">
+                <div class="form-group">
+                    <label class="inputLabel" for="maxSeat">Seats for passengers</label>
+                    <select name="maxSeat" id="maxSeat" required>
+                        <?php
+                            for($i=1;$i<=6;$i++){
+                                if($i == $driver['maxSeat']){
+                                    echo "<option value='{$i}' selected>{$i}</option>";
+                                }
+                                else{
+                                    echo "<option value='{$i}'>{$i}</option>";
+                                }
+                            }
+                        ?>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="inputLabel" for="preferredPrice">Fee per passenger (RM)</label>
+                    <input type="number" name="preferredPrice" id="preferredPrice" step="0.01" min="<?= $minFee ?>" max="<?= $maxFee ?>" placeholder="<?= $suggestedFee ?>" value="<?= $driver['preferredPrice'] ?>" oninput="checkFee()">
+                    <p class="emptyNote" id="feeHint">Suggested RM <?= $suggestedFee ?>. You can choose between RM <?= $minFee ?> and RM <?= $maxFee ?>. Leave empty to use the suggested fee.</p>
+                </div>
+                <div class="formButtons">
+                    <input class="addBtn" type="submit" name="saveCar" value="Save car details">
+                    <input class="resetBtn" type="reset" value="Reset">
+                </div>
+            </form>
+        </div>
+        <?php endif; ?>
+
         <?php if ($hasTimetable): ?>
         <div class="contentContainer">
             <h2>Timetable</h2>
             <p class="emptyNote">Leave a day empty if you have no class that day.</p>
             <form class="contact-form" action="profile.php" method="post">
+                <div class="form-group">
+                    <label class="inputLabel" for="travelDuration">Travel time from your station to APU (minutes)</label>
+                    <input type="number" name="travelDuration" id="travelDuration" min="0" max="180" placeholder="e.g. 30" value="<?= $userTravel ?>">
+                </div>
                 <?php
                     for($i=0;$i<5;$i++){
                         echo "<div class='form-group'>";
@@ -269,6 +434,20 @@
 </main>
 
 <script>
+    function checkFee(){
+        var fee = document.getElementById('preferredPrice');
+        var hint = document.getElementById('feeHint');
+        if(fee.value == ''){
+            hint.innerHTML = 'Leave empty to use the suggested fee of RM ' + fee.placeholder + '.';
+        }
+        else if(Number(fee.value) < Number(fee.min) || Number(fee.value) > Number(fee.max)){
+            hint.innerHTML = 'Outside the allowed range (RM ' + fee.min + ' - RM ' + fee.max + ').';
+        }
+        else{
+            hint.innerHTML = 'Within the allowed range.';
+        }
+    }
+
     function showPassword(){
         var fields = ['currentP', 'newP', 'confirmP'];
         var button = document.getElementById('showPBtn');

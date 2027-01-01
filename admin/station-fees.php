@@ -1,10 +1,9 @@
 <?php
-$requiredrole = 'Admin';
+$requiredRole = 'Admin';
 $pageTitle = 'Stations & Fees';
 $activePage = 'stations';
+require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../dbconn.php';
-include "/../includes/header.php";
-include "/../includes/footer.php";
 $message = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
@@ -50,7 +49,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'delete_station') {
         $id = trim($_POST['station_id'] ?? '');
+        $inUse = 0;
         if ($id !== '') {
+            $stmt = $conn->prepare("SELECT COUNT(*) AS total FROM `user` WHERE `stationID` = ?");
+            $stmt->bind_param('s', $id);
+            $stmt->execute();
+            $inUse = (int)$stmt->get_result()->fetch_assoc()['total'];
+
+            $stmt = $conn->prepare("SELECT COUNT(*) AS total FROM `ride` WHERE `stationID` = ?");
+            $stmt->bind_param('s', $id);
+            $stmt->execute();
+            $inUse = $inUse + (int)$stmt->get_result()->fetch_assoc()['total'];
+        }
+        if ($inUse > 0) {
+            $message = 'This station is still used by users or rides, so it cannot be deleted.';
+        } elseif ($id !== '') {
             $stmt = $conn->prepare("DELETE FROM `station` WHERE `stationID` = ?");
             $stmt->bind_param('s', $id);
             $stmt->execute();
@@ -64,11 +77,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $fuelPer100Km = (float)($_POST['fuel_per_100km'] ?? 7.5);
         $co2PerKm = (float)($_POST['co2_per_km'] ?? 0.12);
 
-        $stmt = $conn->prepare("UPDATE `setting` SET `petrolPricePerLitre` = ?, `fuelUseLPer100km` = ?, `co2KgPerKm` = ? LIMIT 1");
-        $stmt->bind_param('ddd', $petrolPrice, $fuelPer100Km, $co2PerKm);
-        $stmt->execute();
-        header("Location: station-fees.php?msg=" . urlencode("Fee settings saved"));
-        exit;
+        if ($petrolPrice <= 0 || $fuelPer100Km <= 0 || $co2PerKm <= 0) {
+            $message = 'Fee settings must be numbers greater than 0.';
+        } else {
+            $stmt = $conn->prepare("UPDATE `setting` SET `petrolPricePerLitre` = ?, `fuelUseLPer100km` = ?, `co2KgPerKm` = ? LIMIT 1");
+            $stmt->bind_param('ddd', $petrolPrice, $fuelPer100Km, $co2PerKm);
+            $stmt->execute();
+            header("Location: station-fees.php?msg=" . urlencode("Fee settings saved"));
+            exit;
+        }
     }
 }
 
@@ -87,12 +104,11 @@ if ($stationRes) {
 
 // Load fee settings
 $fees = [
-    'settingID' => null,
     'petrolPricePerLitre' => 2.05,
     'fuelUseLPer100km' => 7.5,
     'co2KgPerKm' => 0.12,
 ];
-$feeRes = $conn->query("SELECT `settingID`, `petrolPricePerLitre`, `fuelUseLPer100km`, `co2KgPerKm` FROM `setting` LIMIT 1");
+$feeRes = $conn->query("SELECT `petrolPricePerLitre`, `fuelUseLPer100km`, `co2KgPerKm` FROM `setting` LIMIT 1");
 if ($feeRes && ($fRow = $feeRes->fetch_assoc())) {
     $fees = $fRow;
 }
@@ -100,18 +116,23 @@ if ($feeRes && ($fRow = $feeRes->fetch_assoc())) {
 $costPerKm = number_format(((float)$fees['petrolPricePerLitre'] * (float)$fees['fuelUseLPer100km']) / 100, 3);
 $co2Saved10Km = number_format((float)$fees['co2KgPerKm'] * 10, 2);
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Stations & Fees</title>
-  <link rel="stylesheet" href="CPU_Admin.css" />
-</head>
-<body>
-  <?php // include __DIR__ . '/layout/header.php'; ?>
-
-  <main id="main">
+<?php
+$extraCss = ['admin/admin.css'];
+include __DIR__ . '/../includes/head.php';
+include __DIR__ . '/../includes/header.php';
+?>
+<!-- Match Users page spacing and typography. -->
+<style>
+  main#main {
+    width: 100%;
+    max-width: 1800px;
+    margin: 0 auto;
+    padding: 24px clamp(16px, 3.2vw, 56px);
+    font-family: "Patrick Hand", cursive;
+  }
+  @media (max-width: 800px) { main#main { padding: 16px; } }
+</style>
+<main id="main">
     <?php if ($message !== ''): ?>
       <div class="card" id="flash-msg"><?= htmlspecialchars($message) ?></div>
     <?php endif; ?>
@@ -171,8 +192,8 @@ $co2Saved10Km = number_format((float)$fees['co2KgPerKm'] * 10, 2);
     </form>
   </main>
 
-  <div id="modal" onclick="if (event.target == this) closeModal();"><div class="card" id="mc"></div></div>
   <div id="toast"></div>
+  <script src="admin.js"></script>
   <script src="station-fees.js"></script>
-</body>
-</html>
+<?php 
+include __DIR__ . '/../includes/footer.php'; ?>

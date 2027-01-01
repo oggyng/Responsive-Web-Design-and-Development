@@ -14,10 +14,7 @@
    7. Team                    (.team-section - record player + albums)
 */
 
-/* ==================================================================
-   0. ANCHORS & SMOOTH SCROLL
-   header does not cover the section when jumping to it
-   ================================================================== */
+/* ANCHORS & SMOOTH SCROLL - header does not cover the section when jumping to it */
 
 #home   { scroll-margin-top: 60px; }
 #how    { scroll-margin-top: 60px; }
@@ -30,9 +27,7 @@
     html { scroll-behavior: smooth; }
 }
 
-/* ==================================================================
-   1. SPLASH / INTRO
-   ================================================================== */
+/* SPLASH / INTRO */
 
 .intro {
     position: fixed;
@@ -212,7 +207,7 @@
     outline-offset: 3px;
 }
 
-/* ---------- Splash - responsive ---------- */
+/* Splash - responsive */
 
 @media (max-width: 1100px) {
     .bubble {
@@ -230,16 +225,14 @@
     .bubbles { display: none; }
 }
 
-/* ---------- Splash - motion ---------- */
+/* Splash - motion */
 
 @media (prefers-reduced-motion: no-preference) {
     .bubble.show { animation: drift 5s ease-in-out 1s infinite; }
     .bubble.out.show { animation-delay: 1.8s; }
 }
 
-/* ==================================================================
-   2. HERO
-   ================================================================== */
+/* HERO */
 
 .hero-section {
     display: flex;
@@ -428,7 +421,7 @@
 
 [data-theme="light"] .hero-star { display: none; }
 
-/* ---------- Hero - motion ---------- */
+/* Hero - motion */
 
 @media (prefers-reduced-motion: no-preference) {
     .doodle-clover { animation: sway 3.5s ease-in-out infinite; }
@@ -440,12 +433,9 @@
     .hero-car, .hero-star { translate: none; rotate: none; transition: none; }
 }
 
-/* ==================================================================
-   3. HOW IT WORKS
-   the page-turning book (big screens) + the step list (phones / no JS)
-   ================================================================== */
+/* HOW IT WORKS the page-turning book (big screens) + the step list (phones / no JS) */
 
-/* ---------- Mini UI bits drawn inside the book pages ---------- */
+/* Mini UI bits drawn inside the book pages */
 
 .how-section {
     min-height: 100svh;
@@ -470,76 +460,6 @@
     color: var(--text);
     background-color: var(--card-accent-bg);
     transition: background-color 0.4s ease, color 0.4s ease;
-}
-
-.mini {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-top: 14px;
-}
-
-.chip, .field, .ride, .toast {
-    font-family: var(--mono);
-    font-size: 0.78rem;
-    padding: 4px 10px;
-    border-radius: 999px;
-    border: 2px solid var(--header-border);
-    background-color: var(--card-chip-bg);
-    color: var(--hero-btn-text);
-    transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease;
-}
-
-.chip.on {
-    background-color: var(--hero-btn-hover-bg);
-    color: var(--hero-btn-hover-text);
-}
-
-.field {
-    min-width: 130px;
-    border-radius: 10px;
-    opacity: 0.85;
-}
-
-.ride { border-style: dashed; border-radius: 12px; }
-
-.ride b { margin-left: 6px; }
-
-.toast {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background-color: var(--card-accent-bg);
-    color: var(--text);
-}
-
-.toast i {
-    width: 16px;
-    height: 16px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    font-style: normal;
-    font-size: 0.65rem;
-    background-color: var(--hero-btn-hover-bg);
-    color: var(--hero-btn-hover-text);
-}
-
-.bar {
-    flex: 1 1 100%;
-    height: 10px;
-    border: 2px solid var(--header-border);
-    border-radius: 999px;
-    background-color: var(--card-accent-bg);
-    overflow: hidden;
-}
-
-.bar i {
-    display: block;
-    width: 70%;
-    height: 100%;
-    background-color: var(--hero-btn-hover-bg);
 }
 
 /* Book */
@@ -750,27 +670,6 @@
     color: var(--sub);
 }
 
-.book .mini {
-    justify-content: center;
-    max-width: 27cqw;
-    margin-top: 0;
-    gap: 0.9cqw;
-}
-
-.book .chip,
-.book .field,
-.book .ride,
-.book .toast {
-    padding: 0.35cqw 1cqw;
-    font-size: max(10px, 1.3cqw);
-}
-
-.book .field { min-width: 11cqw; }
-
-.book .toast i { width: 1.7cqw; height: 1.7cqw; min-width: 14px; min-height: 14px; font-size: max(8px, 0.9cqw); }
-
-.book .bar { height: 1.2cqw; min-height: 9px; }
-
 /* arrows + dots under the book */
 .book-controls {
     display: none;
@@ -891,18 +790,6 @@
     }
 }
 
-.how-cta { margin-top: 64px; }
-
-.how-cta h3 {
-    font-family: var(--font-title);
-    font-size: 1.8rem;
-    letter-spacing: 1px;
-    color: var(--heading);
-    transition: color 0.4s ease;
-}
-
-.how-cta .hero-buttons { margin-top: 20px; }
-
 /* ---------- How - motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -910,9 +797,7 @@
     .book-wrap.reveal-ready { opacity: 1; translate: none; }
 }
 
-/* ==================================================================
-   4. WHY
-   ================================================================== */
+/* WHY */
 
 .why-section {
     background-color: var(--section-bg);
@@ -1050,9 +935,7 @@
     will-change: transform;
 }
 
-/* ==================================================================
-   5. IMPACT
-   ================================================================== */
+/* IMPACT */
 
 .impact-section {
     display: flex;
@@ -1170,6 +1053,7 @@
     font-weight: bold;
 }
 
+/* 内容：收起时隐藏，展开后稍微延迟再淡入 */
 .eco-content {
     position: absolute;
     top: 60px;
@@ -1223,27 +1107,96 @@
 @media (max-width: 768px) {
     .eco-container {
         flex-direction: column;
+        align-items: stretch;
+        gap: 24px;
     }
 
     .eco-left-preview {
-        width: 100%;
-        height: 280px;
+        display: none;
     }
 
     .eco-right-accordion.card {
         width: 100%;
-        height: 340px;
+        height: auto;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 24px;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
     }
 
-    .eco-content {
-        width: calc(100% - 24px);
+    .eco-panel {
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        flex: none;
+        overflow: visible;
+        padding: 20px 22px;
+        border: 2px dashed var(--header-border);
+        border-radius: 24px;
+        background: var(--card-bg);
+        cursor: default;
+        transition: background-color 0.4s ease, border-color 0.4s ease;
+    }
+
+    .eco-panel:hover,
+    .eco-panel.active {
+        flex: none;
+        border-color: var(--header-border);
+    }
+
+    .eco-title,
+    .eco-panel:hover .eco-title,
+    .eco-panel.active .eco-title {
+        position: static;
+        top: auto;
+        left: auto;
+        display: block;
+        min-width: 0;
+        transform: none;
+        margin-bottom: 12px;
+        color: var(--heading);
+        font-family: var(--font-title);
+        font-size: 1.3rem;
+        font-weight: 700;
+        text-align: left;
+        white-space: normal;
+    }
+
+    .eco-content,
+    .eco-panel:hover .eco-content,
+    .eco-panel.active .eco-content {
+        position: static;
+        top: auto;
+        left: auto;
+        width: auto;
+        transform: none;
+        opacity: 1;
+        pointer-events: auto;
+        color: var(--sub);
+        font-family: "Patrick Hand", cursive;
+        font-size: 1.1rem;
+        line-height: 1.4;
+        transition: none;
+    }
+
+    .eco-content p {
+        margin: 0 0 9px;
+    }
+
+    .eco-content ul {
+        margin: 0;
+        padding-left: 1.2em;
+    }
+
+    .eco-content li {
+        margin-bottom: 5px;
     }
 }
 
-/* ==================================================================
-   6. ABOUT
-   What is CPU? / Who uses CPU? (role pack -> 4 role cards)
-   ================================================================== */
+/* ABOUT - What is CPU? / Who uses CPU? (role pack -> 4 role cards) */
 
 .about-section {
     min-height: 100vh;
@@ -1491,11 +1444,11 @@
 }
 
 #about-cpu {
-    min-height: calc(100svh - 160px);
+    min-height: calc(100svh - 160px);   /* 一整个屏幕高度，减去 header 和 About Us 标题 */
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding-top: 0;
+    padding-top: 0;             /* 内容在中间 */
 }
 
 .about-block + .about-block {
@@ -1511,6 +1464,8 @@
     text-align: center;
     transition: color 0.4s ease;
 }
+
+.roles-mobile-intro { display: none; }
 
 /* ---------- About - role pack (the bag you tear open) ---------- */
 
@@ -1581,32 +1536,10 @@
     z-index: 25;
 }
 
-.pack-rip-strip {
-    position: absolute;
-    top: 10px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: rgba(43, 86, 57, 0.85);
-    color: #fff;
-    font-family: var(--mono);
-    font-size: 0.7rem;
-    padding: 3px 12px;
-    border-radius: 999px;
-    letter-spacing: 1px;
-    z-index: 30;
-    pointer-events: none;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-    transition: opacity 0.3s ease;
-}
-
 /* 点击后触发的撕开退场动画 */
 .role-pack.ripped {
     cursor: default;
     pointer-events: none;
-}
-
-.role-pack.ripped .pack-rip-strip {
-    opacity: 0;
 }
 
 /* 撕开前整张图隐藏 */
@@ -1652,7 +1585,7 @@
     position: absolute;
     top: 15px;
     left: var(--tx);
-    translate: -17px 0;                                  /* 让箭头圆圈的中心刚好在撕口上 */
+    translate: -17px 0; /* 让箭头圆圈的中心刚好在撕口上 */
     z-index: 30;
     display: flex;
     align-items: center;
@@ -1667,7 +1600,7 @@
     letter-spacing: 1px;
     white-space: nowrap;
     cursor: grab;
-    touch-action: none;                                  /* 手机上横向拖不会变成滚动页面 */
+    touch-action: none; /* 手机上横向拖不会变成滚动页面 */
     user-select: none;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
     transition: padding 0.25s ease, opacity 0.3s ease;
@@ -1685,7 +1618,7 @@
     color: rgb(43, 86, 57);
     font-size: 1rem;
     line-height: 1;
-    animation: pullHint 1.4s ease-in-out infinite;       /* 箭头轻轻往右动，提示可以拉 */
+    animation: pullHint 1.4s ease-in-out infinite; /* 箭头轻轻往右动，提示可以拉 */
 }
 
 .role-pack.pulling .pack-pull-arrow { animation: none; }
@@ -1746,7 +1679,7 @@
     100% { transform: translate(-30px, -130px) rotate(40deg); opacity: 0; }
 }
 
-/* ---------- About - the 4 role cards ---------- */
+/* About - the 4 role cards */
 
 /* 菱形卡片容器：默认彻底隐藏（visibility: hidden），防止未开封时漏出来 */
 .roles-cards-grid {
@@ -1760,7 +1693,7 @@
     transition: opacity 0.3s ease, visibility 0.3s ease;
     z-index: 10;
     top: -40px;
-    transform: scale(var(--gs, 1));                      /* 小屏幕时整排一起缩小 */
+    transform: scale(var(--gs, 1)); /* for phone - 整排一起缩小 */
 }
 
 .roles-cards-grid.active {
@@ -1777,7 +1710,7 @@
     height: 450px;
     perspective: 1000px;
     cursor: pointer;
-    transform: translate(-50%, -50%) scale(0.6);      /* 开袋前：全部叠在中间 */
+    transform: translate(-50%, -50%) scale(0.6); /* before open 全部叠在中间 */
     opacity: 0;
     z-index: 1;
     transition: transform 0.7s cubic-bezier(0.34, 1.25, 0.64, 1),
@@ -1835,7 +1768,7 @@
     transform: rotateY(180deg);
 }
 
-/* 正面与背面 */
+/* role-card front and back */
 .role-card-front, .role-card-back {
     position: absolute;
     inset: 0;
@@ -1911,47 +1844,7 @@
     color: #4eb36c;
 }
 
-.role-card.focused {
-    position: fixed !important;
-    top: 50% !important;
-    left: 50% !important;
-    right: auto !important;
-    bottom: auto !important;
-    width: 270px;
-    height: 380px;
-    transform: translate(-50%, -50%) scale(1) !important;
-    z-index: 999 !important;
-    filter: drop-shadow(0 15px 25px rgba(0, 0, 0, 0.25));
-}
-
-.role-card.focused .role-card-back {
-    padding: 24px 18px;
-}
-
-.role-card.focused .role-card-back h4 { font-size: 1.3rem; }
-
-.role-card.focused .role-desc { font-size: 0.95rem; }
-
-.role-card.focused .role-features { font-size: 0.9rem; }
-
-.role-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.45);
-    z-index: 998;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.3s ease;
-}
-
-.role-modal-backdrop.active {
-    opacity: 1;
-    pointer-events: auto;
-}
-
-/* ==================================================================
-   7. TEAM
-   ================================================================== */
+/* TEAM */
 
 .team-section {
     border-top: 2px solid var(--header-border);
@@ -2121,11 +2014,311 @@
 }
 
 @media (max-width: 768px) {
+    .team-section {
+        min-height: auto;
+        padding: 48px 20px 64px;
+    }
+
     .team-container {
         flex-direction: column;
-        gap: 35px;
+        gap: 0;
+        margin-top: 34px;
     }
+
+    .record-player-container {
+        display: none;
+    }
+
     .members-grid {
-        gap: 30px 45px;
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        width: min(100%, 230px);
+        max-width: none;
+        gap: 42px;
+    }
+
+    .album-card {
+        width: clamp(148px, 48vw, 178px);
+        flex: none;
+    }
+
+    /* Mobile sequence: both women first, then both men on the right. */
+    .album-card:nth-child(1) { order: 1; align-self: flex-start; }
+    .album-card:nth-child(3) { order: 2; align-self: flex-start; }
+    .album-card:nth-child(2) { order: 3; }
+    .album-card:nth-child(4) { order: 4; }
+
+    /* Keep a small slice of each record visible before interaction. */
+    .album-card .vinyl-record {
+        transform: translateX(25%);
+    }
+
+    .album-card:hover .vinyl-record,
+    .album-card:active .vinyl-record {
+        transform: translateX(50%);
+    }
+
+    .album-card:hover .vinyl-record img,
+    .album-card:active .vinyl-record img {
+        animation: spinVinyl 3.2s linear infinite;
+    }
+}
+
+/* Mobile navigation */
+.menu-toggle {
+    display: none;
+}
+
+.menu-toggle span {
+    display: block;
+    width: 20px;
+    height: 3px;
+    border-radius: 2px;
+    background-color: var(--heading);
+    transition: transform 0.25s ease, opacity 0.2s ease;
+}
+
+.menu-toggle[aria-expanded="true"] span:nth-child(1) {
+    transform: translateY(8px) rotate(45deg);
+}
+
+.menu-toggle[aria-expanded="true"] span:nth-child(2) {
+    opacity: 0;
+}
+
+.menu-toggle[aria-expanded="true"] span:nth-child(3) {
+    transform: translateY(-8px) rotate(-45deg);
+}
+
+.mobile-join {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .main-header {
+        height: 72px;
+        gap: 8px;
+        padding: 0 18px;
+        justify-content: flex-start;
+    }
+
+    .main-header .header-center {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        z-index: 9;
+        display: none;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        padding: 14px 20px 20px;
+        background-color: var(--header-bg);
+        border-bottom: 2px dashed var(--header-border);
+        box-shadow: 0 12px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    .main-header .header-center.is-open {
+        display: flex;
+    }
+
+    .main-header .header-center .nav-item {
+        padding: 12px 16px;
+        font-size: 1.15rem;
+    }
+
+    .main-header .header-right {
+        display: none;
+    }
+
+    .main-header .mobile-join {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        align-self: center;
+        white-space: nowrap;
+        line-height: 1;
+        padding: 9px 14px;
+        margin: 0 8px 0 auto;
+    }
+
+    .main-header > .pull-switch {
+        position: absolute;
+        top: calc(100% + 2px);
+        right: 20px;
+        z-index: 11;
+        margin: 0;
+    }
+
+    .main-header .mascot {
+        width: 48px;
+    }
+
+    .main-header .menu-toggle {
+        display: inline-flex;
+        flex: 0 0 44px;
+        width: 44px;
+        height: 44px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 0;
+        border: 2px solid var(--header-border);
+        border-radius: 12px;
+        background-color: var(--card-chip-bg);
+        cursor: pointer;
+    }
+}
+
+@media (max-width: 720px) {
+    .why-sticky {
+        padding: 50px 0;
+    }
+
+    .why-head {
+        padding: 0 20px;
+    }
+
+    .why-count {
+        display: none;
+    }
+
+    .why-track,
+    .why-section.why-marquee .why-track {
+        display: grid;
+        grid-template-columns: 1fr;
+        width: 100%;
+        max-width: 560px;
+        margin: 0 auto;
+        gap: 24px;
+        padding: 32px 20px 10px;
+        overflow: visible;
+        scroll-snap-type: none;
+        transform: none !important;
+        will-change: auto;
+    }
+
+    .why-card {
+        width: 100%;
+        min-width: 0;
+        padding: 20px 22px;
+        rotate: none;
+        translate: none;
+        scale: none;
+        scroll-snap-align: none;
+        transition: background-color 0.4s ease, border-color 0.4s ease;
+    }
+
+    .why-card:nth-child(even) {
+        rotate: none;
+        translate: none;
+    }
+
+    .why-card:hover {
+        rotate: none;
+        scale: none;
+    }
+}
+
+@media (max-width: 768px) {
+    .roles-desktop-intro { display: none; }
+    .roles-mobile-intro { display: inline; }
+
+    .roles-pack-wrapper {
+        display: block;
+        height: auto;
+        margin: 28px auto 0;
+        perspective: none;
+    }
+
+    .role-pack {
+        display: none !important;
+    }
+
+    .roles-cards-grid {
+        position: static;
+        top: auto;
+        inset: auto;
+        display: grid;
+        grid-template-columns: 1fr;
+        justify-items: center;
+        gap: 22px;
+        width: 100%;
+        height: auto;
+        margin: 0 auto;
+        opacity: 1 !important;
+        visibility: visible !important;
+        pointer-events: auto;
+        transform: none !important;
+        transition: none;
+        z-index: auto;
+    }
+
+    .roles-cards-grid .role-card,
+    .roles-cards-grid.active .role-card[data-slot] {
+        position: relative;
+        top: auto;
+        left: auto;
+        width: min(100%, 320px);
+        height: auto;
+        aspect-ratio: 8 / 9;
+        margin: 0;
+        perspective: 1000px;
+        cursor: pointer;
+        opacity: 1 !important;
+        z-index: auto;
+        filter: none;
+        transform: none !important;
+        transition: none;
+    }
+
+    .roles-cards-grid.active:not(.dealt) .role-card[data-slot] {
+        transition-delay: 0s;
+    }
+
+    .roles-cards-grid .role-card-inner {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .roles-cards-grid .role-card-front {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+    }
+
+    .roles-cards-grid .role-card-front img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    .roles-cards-grid .role-card-back {
+        display: flex;
+        padding: 32% 28% 12%;
+    }
+
+    .roles-cards-grid .role-card-back h4 {
+        font-size: 1.05rem;
+    }
+
+    .roles-cards-grid .role-desc {
+        font-size: 0.76rem;
+        line-height: 1.15;
+    }
+
+    .roles-cards-grid .role-features {
+        font-size: 0.7rem;
+        line-height: 1.15;
     }
 }

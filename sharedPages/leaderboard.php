@@ -1,6 +1,6 @@
 <?php
-    // shared page (Passenger + Driver)
-    $sharedRoles  = ['Passenger', 'Driver'];
+    // shared page (Passenger + Driver + Analytic)
+    $sharedRoles  = ['Passenger', 'Driver', 'Analytic'];
     $pageTitle    = 'Leaderboard';
     $activePage   = '';
     $extraCss     = ['style/driver.css'];

@@ -1,10 +1,9 @@
 <?php
-$requiredrole = 'Admin';
+$requiredRole = 'Admin';
 $pageTitle = 'Reports and Complaints';
 $activePage = 'reports';
+require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../dbconn.php';
-include "/../includes/header.php";
-include "/../includes/footer.php";
 
 $statusFilter = $_GET['status'] ?? 'All';
 $search = trim($_GET['q'] ?? '');
@@ -193,14 +192,11 @@ function formatRideDateShort($dateStr) {
     return $ts ? date('d M', $ts) : $dateStr;
 }
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Reports &amp; Complaints - CarPool University</title>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="CPU_Admin.css" />
+<?php
+$extraCss = ['admin/admin.css'];
+include __DIR__ . '/../includes/head.php';
+include __DIR__ . '/../includes/header.php';
+?>
   <style>
     .rep-toolbar {
       display: flex;
@@ -211,8 +207,8 @@ function formatRideDateShort($dateStr) {
     }
     .rep-split {
         display: grid;
-        grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
-        gap: 16px;
+        grid-template-columns: minmax(0, 1.7fr) minmax(360px, 1fr);
+        gap: 14px;
         align-items: stretch;
         }
         .rep-scroll-card {
@@ -242,7 +238,7 @@ function formatRideDateShort($dateStr) {
       border-bottom: 1px solid rgba(255, 255, 255, 0.07);
     }
     .rep-detail-k {
-      color: var(--muted, #9fb3a8);
+      color: var(--mu);
       font-size: 13px;
       flex-shrink: 0;
     }
@@ -260,9 +256,63 @@ function formatRideDateShort($dateStr) {
       font-size: 13px;
       line-height: 1.45;
     }
+    /* the report cards use the available page width. */
+    main#main {
+      width: 100%;
+      max-width: none;
+      margin: 0;
+      padding: 24px clamp(16px, 3vw, 56px);
+    }
+    @media (max-width: 800px) {
+      main#main { padding: 16px; }
+    }
+    /* CHANGED: Balance the report columns inside the side-by-side layout. */
+    .report-table { width: 100%; table-layout: fixed; }
+    .report-table th:nth-child(1), .report-table td:nth-child(1) { width: 10%; }
+    .report-table th:nth-child(2), .report-table td:nth-child(2) { width: 15%; }
+    .report-table th:nth-child(3), .report-table td:nth-child(3) { width: 16%; }
+    .report-table th:nth-child(4), .report-table td:nth-child(4) { width: 21%; }
+    .report-table th:nth-child(5), .report-table td:nth-child(5) { width: 9%; }
+    .report-table th:nth-child(6), .report-table td:nth-child(6) { width: 18%; }
+    .report-table th:nth-child(7), .report-table td:nth-child(7) { width: 11%; }
+    .report-table td { overflow-wrap: anywhere; vertical-align: top; }
+    tr.js-report-row { cursor: pointer; }
+    tr.js-report-row:hover { background: rgba(255, 255, 255, 0.05); }
+    #reportDetailBackdrop { display: none; }
+    #reportDetailCard .report-detail-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    #closeReportDetails { display: none; }
+    @media (max-width: 800px) {
+      #reportDetailCard { display: none; }
+      #reportDetailCard.is-open {
+        display: block;
+        position: fixed;
+        z-index: 1001;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: min(92vw, 560px);
+        max-height: 86vh;
+        max-height: 86dvh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        box-shadow: 0 18px 60px rgba(0, 0, 0, 0.35);
+      }
+      #reportDetailBackdrop.is-open {
+        display: block;
+        position: fixed;
+        z-index: 1000;
+        inset: 0;
+        background: rgba(12, 22, 16, 0.68);
+      }
+      #closeReportDetails { display: inline-flex; }
+      body.report-detail-open { overflow: hidden; }
+    }
   </style>
-</head>
-<body>
   <main id="main">
     <h2 style="margin-bottom:4px">Reports &amp; Complaints</h2>
     <p class="sub" style="margin-bottom:14px">Review submitted trip reports linked to bookings, rides, drivers, and passengers.</p>
@@ -293,21 +343,21 @@ function formatRideDateShort($dateStr) {
       <button type="submit" class="b gh" style="margin:0">Search</button>
     </form>
 
+    <!-- Report rows open the detail panel on desktop and the popup on mobile. -->
     <div class="rep-split">
       <div class="card wrap rep-scroll-card" style="margin:0">
-        <table class="rt">
+        <table class="rt rt-rep report-table">
           <tr>
             <th>Rating ID</th>
             <th>Reporter</th>
             <th>Reported user</th>
             <th>Reason</th>
             <th>Ride date</th>
-            <th>Stars</th>
-            <th>Status</th>
-            <th>Actions</th>
+            <th>Status / stars</th>
+            <th>View</th>
           </tr>
           <?php if (empty($filteredReports)): ?>
-            <tr><td colspan="8">No report records found.</td></tr>
+            <tr><td colspan="7">No report records found.</td></tr>
           <?php else: ?>
             <?php foreach ($filteredReports as $rep): ?>
               <?php
@@ -320,9 +370,25 @@ function formatRideDateShort($dateStr) {
                 $rideMeta = ($rep['stationName'] ?? ($rep['stationID'] ?? '–')) . ' · ' . ($rep['departureDate'] ?? '') . ' ' . ($rep['arrivalLeavingTime'] ?? '');
                 $isSelected = ($activeReport !== null && $activeReport['ratingID'] === $rep['ratingID']);
               ?>
-              <tr class="<?= $isSelected ? 'rep-row-active' : '' ?>">
+              <tr class="js-report-row <?= $isSelected ? 'rep-row-active' : '' ?>" tabindex="0" aria-label="Open report details for <?= htmlspecialchars($rep['ratingID']) ?>"
+                  data-ratingid="<?= htmlspecialchars($rep['ratingID']) ?>"
+                  data-bookingid="<?= htmlspecialchars($rep['bookingID']) ?>"
+                  data-rideid="<?= htmlspecialchars($rep['rideID']) ?>"
+                  data-driverid="<?= htmlspecialchars($rep['driverID']) ?>"
+                  data-drivername="<?= htmlspecialchars($rep['driverName'] ?? '–') ?>"
+                  data-reporterid="<?= htmlspecialchars($rep['reporterID']) ?>"
+                  data-reportername="<?= htmlspecialchars($rep['reporterName'] ?? $rep['reporterID']) ?>"
+                  data-raterrole="<?= htmlspecialchars($rep['raterRole']) ?>"
+                  data-reportedid="<?= htmlspecialchars($rep['reportedID']) ?>"
+                  data-reportedname="<?= htmlspecialchars($rep['reportedName'] ?? $rep['reportedID']) ?>"
+                  data-reportedrole="<?= htmlspecialchars($rep['reportedRole']) ?>"
+                  data-stars="<?= htmlspecialchars((string)($rep['stars'] ?? '–')) ?>"
+                  data-description="<?= htmlspecialchars($descText) ?>"
+                  data-status="<?= htmlspecialchars($stLabel) ?>"
+                  data-rawstatus="<?= htmlspecialchars($rawStatus) ?>"
+                  data-ridemeta="<?= htmlspecialchars(trim($rideMeta)) ?>">
                 <td>
-                  <b><?= htmlspecialchars($rep['ratingID']) ?></b><br>
+                  <b><?= htmlspecialchars($rep['ratingID']) ?></b>
                 </td>
                 <td>
                   <b><?= htmlspecialchars($rep['reporterID']) ?></b><br>
@@ -334,34 +400,12 @@ function formatRideDateShort($dateStr) {
                 </td>
                 <td><?= htmlspecialchars($descText) ?></td>
                 <td><?= htmlspecialchars(formatRideDateShort($rep['departureDate'] ?? '')) ?></td>
-                <td><?= htmlspecialchars((string)($rep['stars'] ?? '–')) ?> &#9733;</td>
-                <td><span class="tag <?= $badgeClass ?>"><?= htmlspecialchars($stLabel) ?></span></td>
                 <td>
-                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                    <button
-                      type="button"
-                      class="b gh js-select-report"
-                      style="margin:0"
-                      data-ratingid="<?= htmlspecialchars($rep['ratingID']) ?>"
-                      data-rideid="<?= htmlspecialchars($rep['rideID']) ?>"
-                      data-driverid="<?= htmlspecialchars($rep['driverID']) ?>"
-                      data-drivername="<?= htmlspecialchars($rep['driverName'] ?? '–') ?>"
-                      data-passengerid="<?= htmlspecialchars($rep['passengerID']) ?>"
-                      data-passengername="<?= htmlspecialchars($rep['passengerName'] ?? '–') ?>"
-                      data-reporterid="<?= htmlspecialchars($rep['reporterID']) ?>"
-                      data-reportername="<?= htmlspecialchars($rep['reporterName'] ?? $rep['reporterID']) ?>"
-                      data-raterrole="<?= htmlspecialchars($rep['raterRole']) ?>"
-                      data-reportedid="<?= htmlspecialchars($rep['reportedID']) ?>"
-                      data-reportedname="<?= htmlspecialchars($rep['reportedName'] ?? $rep['reportedID']) ?>"
-                      data-reportedrole="<?= htmlspecialchars($rep['reportedRole']) ?>"
-                      data-stars="<?= htmlspecialchars((string)($rep['stars'] ?? '–')) ?>"
-                      data-description="<?= htmlspecialchars($descText) ?>"
-                      data-status="<?= htmlspecialchars($stLabel) ?>"
-                      data-rawstatus="<?= htmlspecialchars($rawStatus) ?>"
-                      data-ridemeta="<?= htmlspecialchars(trim($rideMeta)) ?>">
-                      View
-                    </button>
-                  </div>
+                  <?= htmlspecialchars((string)($rep['stars'] ?? '–')) ?> &#9733;<br>
+                  <span class="tag <?= $badgeClass ?>"><?= htmlspecialchars($stLabel) ?></span>
+                </td>
+                <td>
+                  <button type="button" class="b gh js-select-report" style="margin:0">View</button>
                 </td>
               </tr>
             <?php endforeach; ?>
@@ -369,8 +413,12 @@ function formatRideDateShort($dateStr) {
         </table>
       </div>
 
-      <div class="card" id="reportDetailCard" style="margin:0">
-        <b style="font-size:17px">Report details</b>
+      <div id="reportDetailBackdrop" aria-hidden="true"></div>
+      <div class="card" id="reportDetailCard" role="dialog" aria-modal="false" aria-labelledby="reportDetailTitle" style="margin:0">
+        <div class="report-detail-heading">
+          <b style="font-size:17px" id="reportDetailTitle">Report details</b>
+          <button type="button" class="b gh" id="closeReportDetails">Close</button>
+        </div>
         <?php if ($activeReport === null): ?>
           <p class="sub" style="margin-top:10px">Select a report to inspect booking, driver, and reason details.</p>
         <?php else: ?>
@@ -437,5 +485,5 @@ function formatRideDateShort($dateStr) {
   </main>
 
   <script src="reports.js"></script>
-</body>
-</html>
+<?php 
+include __DIR__ . '/../includes/footer.php'; ?>

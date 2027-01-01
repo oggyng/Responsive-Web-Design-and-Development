@@ -9,28 +9,28 @@
   document.addEventListener("click", function (event) {
     if (!event.target || typeof event.target.closest !== "function") return;
 
-    var btn = event.target.closest(".js-select-report");
-    if (!btn) return;
+    // CHANGED: Clicking anywhere on a report row selects that report.
+    var row = event.target.closest(".js-report-row");
+    if (!row || (event.target.closest("button, a, input, select, textarea, label") && !event.target.closest(".js-select-report"))) return;
 
-    var ratingID = btn.getAttribute("data-ratingid") || "";
-    var bookingID = btn.getAttribute("data-bookingid") || "";
-    var rideID = btn.getAttribute("data-rideid") || "";
-    var driverID = btn.getAttribute("data-driverid") || "";
-    var driverName = btn.getAttribute("data-drivername") || "–";
-    var reporterID = btn.getAttribute("data-reporterid") || "";
-    var reporterName = btn.getAttribute("data-reportername") || reporterID;
-    var raterRole = btn.getAttribute("data-raterrole") || "";
-    var reportedID = btn.getAttribute("data-reportedid") || "";
-    var reportedName = btn.getAttribute("data-reportedname") || reportedID;
-    var reportedRole = btn.getAttribute("data-reportedrole") || "";
-    var stars = btn.getAttribute("data-stars") || "–";
-    var description = btn.getAttribute("data-description") || "–";
-    var status = btn.getAttribute("data-status") || "Pending";
-    var rawStatus = btn.getAttribute("data-rawstatus") || "";
-    var rideMeta = btn.getAttribute("data-ridemeta") || "–";
+    var ratingID = row.getAttribute("data-ratingid") || "";
+    var bookingID = row.getAttribute("data-bookingid") || "";
+    var rideID = row.getAttribute("data-rideid") || "";
+    var driverID = row.getAttribute("data-driverid") || "";
+    var driverName = row.getAttribute("data-drivername") || "–";
+    var reporterID = row.getAttribute("data-reporterid") || "";
+    var reporterName = row.getAttribute("data-reportername") || reporterID;
+    var raterRole = row.getAttribute("data-raterrole") || "";
+    var reportedID = row.getAttribute("data-reportedid") || "";
+    var reportedName = row.getAttribute("data-reportedname") || reportedID;
+    var reportedRole = row.getAttribute("data-reportedrole") || "";
+    var stars = row.getAttribute("data-stars") || "–";
+    var description = row.getAttribute("data-description") || "–";
+    var status = row.getAttribute("data-status") || "Pending";
+    var rawStatus = row.getAttribute("data-rawstatus") || "";
+    var rideMeta = row.getAttribute("data-ridemeta") || "–";
 
     setText("detRatingID", ratingID);
-    setText("detRideID", rideID);
     if (bookingID && rideID) {
       setText("detBookingRide", bookingID + " · " + rideID);
     } else {
@@ -57,17 +57,49 @@
       }
     }
 
-    var allBtns = document.querySelectorAll(".js-select-report");
-    for (var i = 0; i < allBtns.length; i++) {
-      var tr = allBtns[i].closest("tr");
-      if (tr) {
-        tr.classList.remove("rep-row-active");
-      }
+    var allRows = document.querySelectorAll(".js-report-row");
+    for (var i = 0; i < allRows.length; i++) {
+      allRows[i].classList.remove("rep-row-active");
     }
 
-    var activeTr = btn.closest("tr");
-    if (activeTr) {
-      activeTr.classList.add("rep-row-active");
+    row.classList.add("rep-row-active");
+    row.focus({ preventScroll: true });
+
+    // CHANGED: On mobile, open the selected report in a dismissible popup.
+    if (window.matchMedia("(max-width: 800px)").matches) {
+      var detailCard = document.getElementById("reportDetailCard");
+      var backdrop = document.getElementById("reportDetailBackdrop");
+      if (detailCard && backdrop) {
+        detailCard.classList.add("is-open");
+        detailCard.setAttribute("aria-modal", "true");
+        backdrop.classList.add("is-open");
+        document.body.classList.add("report-detail-open");
+      }
+    }
+  });
+
+  // CHANGED: Close the mobile detail popup with its button, backdrop, or Escape.
+  function closeReportDetails() {
+    var detailCard = document.getElementById("reportDetailCard");
+    var backdrop = document.getElementById("reportDetailBackdrop");
+    if (!detailCard || !backdrop) return;
+    detailCard.classList.remove("is-open");
+    detailCard.setAttribute("aria-modal", "false");
+    backdrop.classList.remove("is-open");
+    document.body.classList.remove("report-detail-open");
+  }
+
+  document.addEventListener("click", function (event) {
+    if (event.target.closest("#closeReportDetails") || event.target.id === "reportDetailBackdrop") {
+      closeReportDetails();
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") closeReportDetails();
+    if ((event.key === "Enter" || event.key === " ") && event.target.matches(".js-report-row")) {
+      event.preventDefault();
+      event.target.click();
     }
   });
 

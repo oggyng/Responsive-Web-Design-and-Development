@@ -16,7 +16,7 @@ include '../dbconn.php';
 $userID       = $_SESSION['userID'];
 $fullName     = $_SESSION['name'] ?? 'Passenger';
 $nowDateTime  = date('Y-m-d H:i:s');
-$windowOpen   = date('N') >= 6;
+$windowOpen   = date('N') <= 6;
 $hour         = (int) date('G');
 $greeting     = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
 
@@ -190,9 +190,9 @@ include '../includes/header.php';
             <h1 class="section-title dash-title"><?= htmlspecialchars($greeting) ?>, <?= htmlspecialchars($fullName) ?></h1>
             <p class="dash-intro">A little less traffic, a little more time for you.</p>
             <?php if ($windowOpen): ?>
-                <p class="window-pill is-open"><span class="dot"></span>Booking window is open until Sunday, 11:59 PM</p>
+                <p class="window-pill is-open"><span class="dot"></span>Booking window is open until Saturday, 11:59 PM</p>
             <?php else: ?>
-                <p class="window-pill"><span class="dot"></span>Next week's booking opens Saturday</p>
+                <p class="window-pill"><span class="dot"></span>Next week's booking opens Monday</p>
             <?php endif; ?>
         </div>
     </section>
@@ -312,7 +312,7 @@ include '../includes/header.php';
                 <p class="card-kicker">FRESH FROM CPU</p>
                 <h2 class="card-title" id="notices-title">Latest notices</h2>
             </div>
-            <a class="card-link" href="../notifications.php">All notices <span aria-hidden="true">↗</span></a>
+            <a class="card-link" href="../sharedPages/notifications.php">All notices <span aria-hidden="true">↗</span></a>
         </div>
         <?php if ($notices): ?>
             <ul class="notif-list">

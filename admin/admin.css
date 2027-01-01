@@ -36,40 +36,8 @@
   --g1: #f0c05a;
   --g2: #c8f0cd;
   --g3: #ee8a6e;
-  box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-
-/* ================================================================
-   Dark theme - automatic (follows the device setting)
-   ================================================================ */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #14211a;
-    --hbg: #223a2d;
-    --bd: #5a8a67;
-    --hero: #16261d;
-    --tx: #d9f2dc;
-    --hd: #fff6df;
-    --mu: #a8c9ae;
-    --shadow: #1a2c21;
-    --ac: #fff6df;
-    --onac: #14211a;
-    --sec: #16261d;
-    --card: #24402f;
-    --chip: #1a2c21;
-    --acc: #2f4f3b;
-    --tg: #e0d2b4;
-    --tgt: #14211a;
-    --p1: #8cc79a;
-    --p2: #fff6df;
-    --p3: #d9a86c;
-    --warn: #d9a86c;
-    --warnt: #d9a86c;
-    --danger: #e8836a;
-    --ondg: #14211a;
-  }
 }
 
 /* ================================================================
@@ -238,7 +206,7 @@ h2 {
 .chip.d {
   animation: pu 2s infinite;
 }
-/* Special button colours: .dg = danger (outline), .wn = warning, .ok = success */
+/* Special button colours: .dg = danger (outline), .ok = success */
 .b.dg {
   background: transparent;
   color: var(--danger);
@@ -249,10 +217,6 @@ h2 {
   background: var(--danger);
   color: var(--ondg);
   opacity: 1;
-}
-.b.wn {
-  background: var(--warn);
-  color: #14211a;
 }
 .b.ok {
   background: var(--p3);
@@ -399,7 +363,20 @@ label {
   height: 130px;
   border-radius: 50%;
   margin: 10px auto;
-  border: 2px solid var(--bd);
+}
+/* CHANGED: Reveal the colored conic-gradient as a clockwise circular sweep. */
+@property --donut-sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 360deg;
+}
+.pie-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  --donut-sweep: 360deg;
+  -webkit-mask-image: conic-gradient(#000 0deg, #000 var(--donut-sweep), transparent var(--donut-sweep));
+  mask-image: conic-gradient(#000 0deg, #000 var(--donut-sweep), transparent var(--donut-sweep));
 }
 .hole {
   position: absolute;
@@ -442,11 +419,6 @@ label {
   color: var(--hd);
   line-height: 1.1;
 }
-.up {
-  color: var(--p1);
-  font-weight: 700;
-  font-size: 13px;
-}
 .bars {
   display: flex;
   align-items: flex-end;
@@ -471,185 +443,10 @@ label {
 }
 
 /* ================================================================
-   9. DRIVER VERIFICATION cards
-   ================================================================ */
-.imgs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 10px 0;
-}
-.ph small {
-  display: block;
-  text-align: center;
-  color: var(--mu);
-  font-size: 12px;
-  margin-top: 3px;
-}
-.ph svg {
-  border: 1px solid var(--bd);
-  border-radius: 10px;
-  display: block;
-}
-.kv {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 2px 12px;
-  font-size: 14px;
-}
-.kv b {
-  color: var(--mu);
-  font-weight: 600;
-}
-
-/* ================================================================
-   10. REPORTS & COMPLAINTS (list on the left, details panel on the right)
-   ================================================================ */
-.rl {
-  display: grid;
-  grid-template-columns: 1.7fr 1fr;
-  gap: 14px;
-  align-items: start;
-}
-.rl .card {
-  margin: 0;
-}
-.row {
-  cursor: pointer;
-}
-.row.sel td {
-  background: var(--acc);
-}
-.pg {
-  display: flex;
-  gap: 6px;
-  margin-top: 12px;
-}
-.pg .b {
-  padding: 5px 12px;
-}
-.dt {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 8px 14px;
-  font-size: 14px;
-  margin-bottom: 10px;
-}
-.dt b {
-  color: var(--mu);
-  font-weight: 600;
-}
-.dt > span {
-  text-align: right;
-}
-.bubble {
-  background: var(--chip);
-  border: 1px solid var(--bd);
-  border-radius: 14px;
-  padding: 10px 12px;
-  font-size: 14px;
-}
-@media (max-width: 800px) {
-  .rl {
-    grid-template-columns: 1fr;
-  }
-}
-/* Photo containers: the backend can put an <img> inside each .slot */
-.slot {
-  height: 130px;
-  border: 2px dashed var(--bd);
-  border-radius: 14px;
-  background: var(--chip);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--mu);
-  font-size: 13px;
-  text-align: center;
-  padding: 8px;
-  overflow: hidden;
-}
-.slot img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 12px;
-}
-
-/* ================================================================
-   11. LEADERBOARD (podium and table)
-   ================================================================ */
-.pod {
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 34px;
-  padding: 14px 0 6px;
-  flex-wrap: wrap;
-}
-.pd {
-  text-align: center;
-  min-width: 120px;
-}
-.pd .pa {
-  width: 78px;
-  height: 78px;
-  border-radius: 50%;
-  background: var(--acc);
-  border: 3px solid var(--bd);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 24px;
-  color: var(--hd);
-  margin: 0 auto 8px;
-}
-.pd.c .pa {
-  width: 108px;
-  height: 108px;
-  font-size: 34px;
-  border-color: var(--p2);
-  box-shadow: 0 0 0 6px var(--acc);
-}
-.pd b {
-  display: block;
-  color: var(--hd);
-}
-.sc {
-  display: inline-block;
-  margin-top: 6px;
-  padding: 3px 14px;
-  border-radius: 8px;
-  background: var(--ac);
-  color: var(--onac);
-  font-weight: 800;
-  transform: skewX(-10deg);
-}
-.sc.sm {
-  margin: 0;
-  padding: 1px 10px;
-  font-size: 13px;
-}
-
-/* ================================================================
    12. ANIMATIONS
-   They only play when <main> has the class "play" (set in render()).
-   sweep = pie charts, grow = bars, rise/pop = podium, fadeUp = table rows
+   donutSweep = circular pie reveal, grow = bars
    ================================================================ */
-@property --r {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 360deg;
-}
-@keyframes sweep {
-  from {
-    --r: 0deg;
-  }
-  to {
-    --r: 360deg;
-  }
-}
+
 @keyframes grow {
   from {
     transform: scaleY(0);
@@ -658,12 +455,13 @@ label {
     transform: scaleY(1);
   }
 }
-.pie {
-  -webkit-mask-image: conic-gradient(#000 var(--r), transparent 0);
-  mask-image: conic-gradient(#000 var(--r), transparent 0);
+/* CHANGED: Sweep only the colored ring clockwise; the center number stays still. */
+@keyframes donutSweep {
+  from { --donut-sweep: 0deg; }
+  to { --donut-sweep: 360deg; }
 }
-main.play .pie {
-  animation: sweep 1.2s ease-out both;
+main.play .pie-ring {
+  animation: donutSweep 1.2s ease-out both;
 }
 .bar {
   transform-origin: bottom;
@@ -678,98 +476,9 @@ main.play .bar {
 .bc:hover .bar {
   background: var(--p2);
 }
-.podbg {
-  background: linear-gradient(160deg, #14211a, #2f4f3b);
-  border: 1px solid var(--bd);
-  border-radius: 20px;
-  padding: 20px 20px 0;
-  margin-bottom: 14px;
-  overflow: hidden;
-}
-.podbg .pod {
-  padding-bottom: 0;
-}
-.podbg .pd b {
-  color: #fff6df;
-}
-.podbg .mt {
-  font-size: 12px;
-  color: #a8c9ae;
-}
-.podbg .pa {
-  background: #24402f;
-}
-.stand {
-  margin-top: 12px;
-  border-radius: 10px 10px 0 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 22px;
-  color: #14211a;
-}
-.rk {
-  border: 1.5px solid color-mix(in srgb, #14211a 35%, transparent);
-  display: inline-flex;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--acc);
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  color: var(--hd);
-}
-@keyframes rise {
-  from {
-    transform: scaleY(0);
-  }
-  to {
-    transform: scaleY(1);
-  }
-}
-@keyframes pop {
-  0% {
-    opacity: 0;
-    transform: translateY(26px) scale(0.7);
-  }
-  70% {
-    transform: translateY(-4px) scale(1.05);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.stand {
-  transform-origin: bottom;
-}
-main.play .stand {
-  animation: rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-main.play .pd {
-  animation: pop 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-main.play .lbt tr:not(:first-child) {
-  animation: fadeUp 0.5s ease both;
-}
-.lbt tr:nth-child(even) td {
-  background: color-mix(in srgb, var(--bd) 14%, transparent);
-}
 
 /* ================================================================
-   13. SMALL ITEMS (clickable list rows, highlight)
+   13. SMALL ITEMS (clickable list rows)
    ================================================================ */
 .lr {
   padding: 6px;
@@ -779,15 +488,6 @@ main.play .lbt tr:not(:first-child) {
 }
 .lr:hover {
   background: var(--acc);
-}
-.hl {
-  outline: 3px solid var(--p1);
-  animation: fl 1.6s ease;
-}
-@keyframes fl {
-  from {
-    background: var(--acc);
-  }
 }
 
 /* ================================================================
@@ -896,7 +596,6 @@ main.play .lbt tr:not(:first-child) {
     padding: 8px 12px;
     margin-bottom: 10px;
   }
-  .rt tr.sel { background: var(--acc); }
   .card:has(> .rt), .card:has(> .wrap > .rt) { background: transparent; border: 0; box-shadow: none; padding: 0; }
   .rt td {
     display: flex;
@@ -908,27 +607,24 @@ main.play .lbt tr:not(:first-child) {
     padding: 5px 0;
     background: transparent;
   }
-  .rt tr.sel td, .rt.lbt tr:nth-child(even) td { background: transparent; }
   .rt td::before { color: var(--mu); font-weight: 600; font-size: 13px; text-align: left; flex-shrink: 0; }
 
-  /* Reports table: ID + status on top, then reporter / reported, reason / date, stars / View */
+  /* CHANGED: Fit report details and View into a compact, readable mobile card. */
   .rt-rep tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; row-gap: 8px; }
-  .rt-rep td { display: block; width: auto; padding: 0; text-align: left; }
+  .rt-rep td { display: block; width: auto; padding: 0; text-align: left; overflow-wrap: anywhere; }
   .rt-rep td::before { display: block; font-size: 11px; }
   .rt-rep td:nth-child(1) { grid-column: 1; grid-row: 1; font-size: 15px; }
-  .rt-rep td:nth-child(7) { grid-column: 2; grid-row: 1; text-align: right; }
+  .rt-rep td:nth-child(6) { grid-column: 2; grid-row: 1; text-align: right; align-self: center; }
   .rt-rep td:nth-child(2) { grid-column: 1; grid-row: 2; }
   .rt-rep td:nth-child(3) { grid-column: 2; grid-row: 2; }
-  .rt-rep td:nth-child(4) { grid-column: 1; grid-row: 3; }
-  .rt-rep td:nth-child(5) { grid-column: 2; grid-row: 3; }
-  .rt-rep td:nth-child(6) { grid-column: 1; grid-row: 4; align-self: center; }
-  .rt-rep td:nth-child(8) { grid-column: 2; grid-row: 4; text-align: right; }
-  .rt-rep td:nth-child(1)::before, .rt-rep td:nth-child(7)::before, .rt-rep td:nth-child(8)::before { content: none; }
+  .rt-rep td:nth-child(4) { grid-column: 1 / -1; grid-row: 3; }
+  .rt-rep td:nth-child(5) { grid-column: 1; grid-row: 4; }
+  .rt-rep td:nth-child(7) { grid-column: 2; grid-row: 4; text-align: right; }
+  .rt-rep td:nth-child(1)::before, .rt-rep td:nth-child(6)::before, .rt-rep td:nth-child(7)::before { content: none; }
   .rt-rep td:nth-child(2)::before { content: "Reporter"; }
   .rt-rep td:nth-child(3)::before { content: "Reported user"; }
   .rt-rep td:nth-child(4)::before { content: "Reason"; }
   .rt-rep td:nth-child(5)::before { content: "Ride date"; }
-  .rt-rep td:nth-child(6)::before { content: "Stars"; }
 
   /* Users table: name on top, role / rating / status in one row, buttons at the bottom */
   .rt-usr tr { display: grid; grid-template-columns: 1fr 1fr 1fr; column-gap: 10px; row-gap: 8px; align-items: center; }
@@ -942,46 +638,18 @@ main.play .lbt tr:not(:first-child) {
   .rt-usr td:nth-child(5) .b { flex: 1 1 auto; margin: 0; }
 
   /* Action log table */
-  .rt-log td:nth-child(1)::before { content: "When"; }
-  .rt-log td:nth-child(2)::before { content: "Admin"; }
-  .rt-log td:nth-child(3)::before { content: "Action"; }
-  .rt-log td:nth-child(4)::before { content: "User"; }
-
-  /* Leaderboard table: rank + name + score on top, role / rides / badge under it */
-  .rt-lb tr { display: grid; grid-template-columns: 34px 1fr 1fr 1fr; column-gap: 8px; row-gap: 6px; align-items: center; }
-  .rt-lb td { display: block; width: auto; padding: 0; text-align: left; }
-  .rt-lb td::before { display: block; font-size: 11px; }
-  .rt-lb td:nth-child(1) { grid-column: 1; grid-row: 1; }
-  .rt-lb td:nth-child(2) { grid-column: 2 / 4; grid-row: 1; }
-  .rt-lb td:nth-child(5) { grid-column: 4; grid-row: 1; text-align: right; }
-  .rt-lb td:nth-child(3) { grid-column: 2; grid-row: 2; }
-  .rt-lb td:nth-child(4) { grid-column: 3; grid-row: 2; }
-  .rt-lb td:nth-child(6) { grid-column: 4; grid-row: 2; }
-  .rt-lb td:nth-child(3)::before { content: "Role"; }
-  .rt-lb td:nth-child(4)::before { content: "Rides"; }
-  .rt-lb td:nth-child(6)::before { content: "Badge"; }
-
-  /* ---- reports page: list first, details card under it ---- */
-  .rl { gap: 12px; }
-  .rl .card { position: static !important; }
-  .pg { justify-content: center; }
+  .rt-log td:nth-child(1)::before { content: "Time"; }
+  .rt-log td:nth-child(2)::before { content: "Action"; }
+  .rt-log td:nth-child(3)::before { content: "Target User"; }
+  .rt-log td:nth-child(4)::before { content: "Source"; }
+  .rt-log td:nth-child(5)::before { content: "Details"; }
 
   /* ---- button rows (Approve / Reject, Resolve / Warn / Suspend) ---- */
   p:has(> .b) { display: flex; flex-wrap: wrap; gap: 6px; }
   p:has(> .b) > .b { flex: 1 1 auto; margin: 0; }
 
-  /* ---- leaderboard podium: keep 3 places in one row ---- */
-  .podbg { padding: 14px 8px 0; }
-  .pod { gap: 6px; flex-wrap: nowrap; }
-  .pd { min-width: 0; flex: 1 1 0; }
-  .pd .pa { width: 54px; height: 54px; font-size: 18px; }
-  .pd.c .pa { width: 74px; height: 74px; font-size: 24px; box-shadow: 0 0 0 4px var(--acc); }
-  .pd b { font-size: 12px; }
-  .sc { padding: 2px 8px; font-size: 12px; }
-
   /* ---- stations form ---- */
-  .card > input:not(#sid) { width: 100%; margin: 3px 0; }
-  #sid { display: block; margin-bottom: 3px; }
+  .card > input { width: 100%; margin: 3px 0; }
 
   /* ---- popup slides up from the bottom, toast spans the width ---- */
   #modal { align-items: flex-end; padding: 0; }

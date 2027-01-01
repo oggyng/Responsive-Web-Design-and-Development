@@ -7,30 +7,18 @@
     }
 
     include("../dbconn.php");
+    require_once "../includes/notification.php";
 
     $userID = $_SESSION['userID'];
     $isOpen = date('w') != 0;
 
-    function addNotification($conn, $toUserID, $topic, $description){
-        $resultLast = mysqli_query($conn, "SELECT MAX(notificationID) AS lastID FROM notification");
-        $last = mysqli_fetch_assoc($resultLast)['lastID'];
-        if($last == null){
-            $number = 1;
-        }
-        else{
-            $number = (int)substr($last, 1) + 1;
-        }
-        $newID = 'N' . str_pad($number, 7, '0', STR_PAD_LEFT);
-
-        $stmt = mysqli_prepare($conn, "INSERT INTO notification (notificationID, topic, description, publishedDate, target, userID) VALUES (?, ?, ?, CURDATE(), NULL, ?)");
-        mysqli_stmt_bind_param($stmt, "ssss", $newID, $topic, $description, $toUserID);
-        mysqli_stmt_execute($stmt);
-    }
+    $resultVerify = mysqli_query($conn, "SELECT verifyStatus FROM driver WHERE userID = '{$userID}'");
+    $isVerified = mysqli_fetch_assoc($resultVerify)['verifyStatus'] == 'Approved';
 
     if($_SERVER['REQUEST_METHOD'] == 'POST'){
         $message = '';
 
-        if(isset($_POST['endLoyal']) && isset($_POST['loyalID'])){
+        if(isset($_POST['endLoyal']) && isset($_POST['loyalID']) && is_string($_POST['loyalID'])){
             $loyalID = $_POST['loyalID'];
 
             $stmt = mysqli_prepare($conn, "SELECT loyalID, passengerID, day, time FROM loyal WHERE loyalID = ? AND driverID = ? AND status = 'Ongoing'");
@@ -54,7 +42,11 @@
         else if(!$isOpen){
             $message = '';
         }
-        else if(isset($_POST['choice']) && isset($_POST['bookingID'])){
+        else if(!$isVerified){
+            $message = 'Your driver account is not verified yet.';
+        }
+        else if(isset($_POST['choice']) && isset($_POST['bookingID']) && is_string($_POST['bookingID'])
+                && ($_POST['choice'] === 'Accept' || $_POST['choice'] === 'Decline')){
             $bookingID = $_POST['bookingID'];
 
             $stmt = mysqli_prepare($conn, "SELECT b.bookingID, b.rideID, b.passengerID, r.departureDate, r.arrivalLeavingTime, d.maxSeat
@@ -98,12 +90,25 @@
                 $stmt = mysqli_prepare($conn, "UPDATE booking SET status = ? WHERE bookingID = ? AND status = 'Pending'");
                 mysqli_stmt_bind_param($stmt, "ss", $newStatus, $bookingID);
                 mysqli_stmt_execute($stmt);
+
+                if($newStatus == 'Confirmed'){
+                    $stmt = mysqli_prepare($conn, "SELECT COUNT(bookingID) AS confirmed FROM booking WHERE rideID = ? AND status = 'Confirmed'");
+                    mysqli_stmt_bind_param($stmt, "s", $booking['rideID']);
+                    mysqli_stmt_execute($stmt);
+                    if(mysqli_fetch_assoc(mysqli_stmt_get_result($stmt))['confirmed'] > $booking['maxSeat']){
+                        $stmt = mysqli_prepare($conn, "UPDATE booking SET status = 'Pending' WHERE bookingID = ?");
+                        mysqli_stmt_bind_param($stmt, "s", $bookingID);
+                        mysqli_stmt_execute($stmt);
+                        $message = 'Someone else took the last seat just now. Please refresh.';
+                    }
+                }
             }
             else{
                 $message = 'This request is no longer available.';
             }
         }
-        else if(isset($_POST['loyalChoice']) && isset($_POST['loyalID'])){
+        else if(isset($_POST['loyalChoice']) && isset($_POST['loyalID']) && is_string($_POST['loyalID'])
+                && ($_POST['loyalChoice'] === 'Approve' || $_POST['loyalChoice'] === 'Decline')){
             $loyalID = $_POST['loyalID'];
 
             $stmt = mysqli_prepare($conn, "SELECT loyalID, passengerID, day, time FROM loyal WHERE loyalID = ? AND driverID = ? AND status = 'Pending'");
@@ -163,7 +168,11 @@
                 echo "<p class='flashMsg closed'>Requests are closed on Sunday. You can accept or decline again from Monday 00:00.</p>";
             }
 
-            if($isOpen){
+            if(!$isVerified){
+                echo "<p class='flashMsg closed'>Awaiting admin verification. You can accept passengers once your driver account is approved.</p>";
+            }
+
+            if($isOpen && $isVerified){
                 $disabled = '';
             }
             else{
@@ -205,7 +214,7 @@
                         }
 
                         if(!empty($row['profilePicturePath'])){
-                            $picture = "<img src='../{$row['profilePicturePath']}' class='reqPicture' alt=''>";
+                            $picture = "<img src='../assets/userPfp/" . htmlspecialchars($row['profilePicturePath']) . "' class='reqPicture' alt=''>";
                         }
                         else{
                             $picture = "<span class='reqPicture reqInitial'>" . strtoupper(substr($name, 0, 1)) . "</span>";
@@ -275,7 +284,7 @@
                         }
 
                         if(!empty($row['profilePicturePath'])){
-                            $picture = "<img src='../{$row['profilePicturePath']}' class='reqPicture' alt=''>";
+                            $picture = "<img src='../assets/userPfp/" . htmlspecialchars($row['profilePicturePath']) . "' class='reqPicture' alt=''>";
                         }
                         else{
                             $picture = "<span class='reqPicture reqInitial'>" . strtoupper(substr($name, 0, 1)) . "</span>";
@@ -335,7 +344,7 @@
                         }
 
                         if(!empty($row['profilePicturePath'])){
-                            $picture = "<img src='../{$row['profilePicturePath']}' class='reqPicture' alt=''>";
+                            $picture = "<img src='../assets/userPfp/" . htmlspecialchars($row['profilePicturePath']) . "' class='reqPicture' alt=''>";
                         }
                         else{
                             $picture = "<span class='reqPicture reqInitial'>" . strtoupper(substr($name, 0, 1)) . "</span>";

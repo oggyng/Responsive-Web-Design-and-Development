@@ -1,25 +1,7 @@
 (function () {
   var pendingStatusForm = null;
 
-  function escapeHtml(text) {
-    return String(text ?? "").replace(/[&<>"]/g, function (char) {
-      var map = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
-      return map[char];
-    });
-  }
-
-  function getInitials(name) {
-    var parts = String(name || "?").trim().split(/\s+/).filter(Boolean);
-    var initials = parts
-      .slice(0, 2)
-      .map(function (word) {
-        return word[0];
-      })
-      .join("")
-      .toUpperCase();
-    return initials || "?";
-  }
-
+  // Shared helpers (escapeHtml, getInitials, closeModal) live in admin.js
   function openModal() {
     var modalEl = document.getElementById("modal");
     if (modalEl) {
@@ -27,11 +9,8 @@
     }
   }
 
-  function closeModal() {
-    var modalEl = document.getElementById("modal");
-    if (modalEl) {
-      modalEl.style.display = "none";
-    }
+  function closeUserModal() {
+    closeModal();
     pendingStatusForm = null;
   }
 
@@ -70,7 +49,7 @@
     if (confirmBtn) {
       confirmBtn.addEventListener("click", function () {
         var targetForm = pendingStatusForm;
-        closeModal();
+        closeUserModal();
         if (targetForm) {
           targetForm.dataset.confirmed = "1";
           targetForm.submit();
@@ -79,7 +58,7 @@
     }
 
     if (cancelBtn) {
-      cancelBtn.addEventListener("click", closeModal);
+      cancelBtn.addEventListener("click", closeUserModal);
     }
   }
 
@@ -145,7 +124,7 @@
 
     var closeBtn = document.getElementById("closeModalBtn");
     if (closeBtn) {
-      closeBtn.addEventListener("click", closeModal);
+      closeBtn.addEventListener("click", closeUserModal);
     }
 
     var switchBtn = document.getElementById("switchToEditBtn");
@@ -159,7 +138,7 @@
   document.addEventListener("click", function (event) {
     var modalEl = document.getElementById("modal");
     if (modalEl && event.target === modalEl) {
-      closeModal();
+      closeUserModal();
       return;
     }
 
@@ -173,14 +152,15 @@
     var trigger = event.target.closest(".js-user-modal");
     if (!trigger) return;
 
+    var dataEl = trigger.closest("[data-userid]") || trigger;
     var userData = {
-      userID: trigger.getAttribute("data-userid") || "",
-      name: trigger.getAttribute("data-name") || "",
-      userRole: trigger.getAttribute("data-role") || "Passenger",
-      gender: trigger.getAttribute("data-gender") || "–",
-      phoneNumber: trigger.getAttribute("data-phone") || "",
-      stationName: trigger.getAttribute("data-station") || "–",
-      rating: trigger.getAttribute("data-rating") || "–"
+      userID: dataEl.getAttribute("data-userid") || "",
+      name: dataEl.getAttribute("data-name") || "",
+      userRole: dataEl.getAttribute("data-role") || "Passenger",
+      gender: dataEl.getAttribute("data-gender") || "–",
+      phoneNumber: dataEl.getAttribute("data-phone") || "",
+      stationName: dataEl.getAttribute("data-station") || "–",
+      rating: dataEl.getAttribute("data-rating") || "–"
     };
 
     renderModal(userData, trigger.getAttribute("data-edit") === "1");

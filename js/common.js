@@ -34,7 +34,7 @@ if (themeToggle) {
 }
 
 // Sound for the pull cord
-const pullSound = new Audio('assets/sounds/lamp-pull.wav');
+const pullSound = new Audio((window.CPU_BASE || '') + 'assets/sounds/lamp-pull.wav');
 pullSound.volume = 0.5;
 pullSound.preservesPitch = false;
 

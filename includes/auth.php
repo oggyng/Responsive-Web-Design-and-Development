@@ -35,3 +35,15 @@ if (empty($_SESSION['role']) || $_SESSION['role'] !== $requiredRole) {
     header('Location: ' . $base . 'login.php');
     exit;
 }
+
+require_once $base . 'dbconn.php';
+$statusCheck = mysqli_prepare($conn, "SELECT status FROM user WHERE userID = ?");
+mysqli_stmt_bind_param($statusCheck, "s", $_SESSION['userID']);
+mysqli_stmt_execute($statusCheck);
+$statusRow = mysqli_fetch_assoc(mysqli_stmt_get_result($statusCheck));
+if (!$statusRow || $statusRow['status'] === 'Suspended') {
+    session_unset();
+    session_destroy();
+    header('Location: ' . $base . 'login.php');
+    exit;
+}

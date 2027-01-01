@@ -24,7 +24,7 @@ $navByRole = [
         ['verify',     'Driver Verification',  'driver-verification.php'],
         ['users',      'Users',                'users.php'],
         ['reports',    'Reports & Complaints', 'reports.php'],
-        ['stations',   'Stations & Fees',      'stations.php'],
+        ['stations',   'Stations & Fees',      'station-fees.php'],
     ],
     'Analytic' => [
         ['dashboard',  'Dashboard',  'dashboard.php'],
@@ -42,7 +42,7 @@ $profilePic  = $_SESSION['profile_pic'] ?? '';
 // notification number
 if (!isset($unreadCount)) {
     require_once __DIR__ . '/../dbconn.php';
-    $lastSeen = $_COOKIE['lastSeenNoti'] ?? '';
+    $lastSeen = $_COOKIE['lastSeenNoti_' . $_SESSION['userID']] ?? '';
     $stmt = mysqli_prepare($conn, "SELECT COUNT(notificationID) AS unread FROM notification
                                    WHERE (userID = ? OR target = 'All' OR target = ?)
                                    AND notificationID > ?");

@@ -1,18 +1,15 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
 $requiredRole = 'Admin';
 $pageTitle    = 'Dashboard';
 $activePage   = 'dashboard';
-$base         = '../';
 $extraCss     = ['admin/admin.css'];
 
+require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../dbconn.php';
+require_once __DIR__ . '/helpers.php';
 
 function db_scalar(mysqli $conn, string $sql, $default = 0) {
-    if (!($conn instanceof mysqli) || $conn->connect_error) {
+    if ($conn->connect_error) {
         return $default;
     }
     try {
@@ -28,7 +25,7 @@ function db_scalar(mysqli $conn, string $sql, $default = 0) {
 
 function db_rows(mysqli $conn, string $sql): array {
     $rows = [];
-    if (!($conn instanceof mysqli) || $conn->connect_error) {
+    if ($conn->connect_error) {
         return $rows;
     }
     try {
@@ -44,17 +41,6 @@ function db_rows(mysqli $conn, string $sql): array {
     return $rows;
 }
 
-function initials(string $name): string {
-    $parts = preg_split('/\s+/', trim($name));
-    $out = '';
-    foreach (array_slice($parts, 0, 2) as $p) {
-        if ($p !== '') {
-            $out .= strtoupper(mb_substr($p, 0, 1));
-        }
-    }
-    return $out !== '' ? $out : 'U';
-}
-
 $hour = (int) date('G');
 if ($hour < 12) {
     $greeting = 'Good morning, Admin';
@@ -64,112 +50,68 @@ if ($hour < 12) {
     $greeting = 'Good evening, Admin';
 }
 
-// =========================================================================
-// UPDATE TABLE & COLUMN NAMES BELOW TO MATCH YOUR EXACT cpu_carpool SCHEMA
-// =========================================================================
+// CHANGED: Use the existing user, driver, ride and rating tables.
+$driversWaiting = (int) db_scalar($conn, "SELECT COUNT(*) FROM `driver` WHERE verifyStatus = 'Pending'");
+$pendingReports = (int) db_scalar($conn, "SELECT COUNT(*) FROM `rating` WHERE type = 'Report' AND (status IS NULL OR status = '' OR status = 'Pending')");
+$needAttention = (int) db_scalar($conn, "SELECT COUNT(*) FROM `user` WHERE status = 'Suspended'");
 
-$driversWaiting = (int) db_scalar($conn, "SELECT COUNT(*) FROM drivers WHERE status = 'Pending'", 0);
-$pendingReports = (int) db_scalar($conn, "SELECT COUNT(*) FROM reports WHERE status = 'Pending'", 0);
-$needAttention  = (int) db_scalar($conn, "SELECT COUNT(*) FROM users WHERE status = 'Flagged' OR status = 'Suspended'", 0);
+// CHANGED: Calculate CO2 using station distance and the existing setting,
+// following the confirmed-booking calculation in driver/dashboard.php.
+$co2Base = "SELECT COALESCE(SUM(s.distance * st.co2KgPerKm), 0)
+            FROM `booking` b
+            JOIN `ride` r ON r.rideID = b.rideID
+            JOIN `station` s ON s.stationID = r.stationID
+            JOIN `setting` st ON st.settingID = 'SET01'
+            WHERE b.status = 'Confirmed'
+            AND TIMESTAMP(r.departureDate, r.arrivalLeavingTime) <= NOW()";
+$co2Weekly = (int) round(db_scalar($conn, $co2Base . " AND r.departureDate >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)"));
+$co2Monthly = (int) round(db_scalar($conn, $co2Base . " AND r.departureDate >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)"));
+$co2Yearly = (int) round(db_scalar($conn, $co2Base . " AND YEAR(r.departureDate) = YEAR(CURDATE())"));
 
-$co2Weekly  = (int) db_scalar($conn, "SELECT COALESCE(SUM(co2_kg), 0) FROM rides WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)", 0);
-$co2Monthly = (int) db_scalar($conn, "SELECT COALESCE(SUM(co2_kg), 0) FROM rides WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)", 0);
-$co2Yearly  = (int) db_scalar($conn, "SELECT COALESCE(SUM(co2_kg), 0) FROM rides WHERE YEAR(created_at) = YEAR(CURDATE())", 0);
+// CHANGED: Group ride departures by week and keep the latest eight weeks.
+$dbWeekly = db_rows($conn, "SELECT YEARWEEK(departureDate, 1) AS yw, COUNT(*) AS total
+                            FROM `ride` GROUP BY yw ORDER BY yw DESC LIMIT 8");
+$weeklyRides = array_reverse($dbWeekly);
+$maxRide = max(1, ...array_merge([1], array_map(fn($r) => (int)$r['total'], $weeklyRides)));
 
-$weeklyRides = [];
-$dbWeekly = db_rows(
-    $conn,
-    "SELECT YEARWEEK(ride_date, 1) AS yw, COUNT(*) AS total
-     FROM rides
-     GROUP BY yw
-     ORDER BY yw ASC
-     LIMIT 8"
-);
-foreach ($dbWeekly as $r) {
-    $weeklyRides[] = (int) $r['total'];
-}
-$maxRide = !empty($weeklyRides) ? max(1, max($weeklyRides)) : 1;
+// CHANGED: user has no registration date, so show total users instead.
+$totalUsers = (int) db_scalar($conn, "SELECT COUNT(*) FROM `user`");
+$drvVerified = (int) db_scalar($conn, "SELECT COUNT(*) FROM `driver` WHERE verifyStatus = 'Approved'");
+$drvRejected = (int) db_scalar($conn, "SELECT COUNT(*) FROM `driver` WHERE verifyStatus = 'Rejected'");
+$drvPending = (int) db_scalar($conn, "SELECT COUNT(*) FROM `driver` WHERE verifyStatus = 'Pending'");
+$drvTotal = max(1, $drvVerified + $drvRejected + $drvPending);
 
-$newRegistrations = (int) db_scalar($conn, "SELECT COUNT(*) FROM users WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)", 0);
-$lastWeekRegs     = (int) db_scalar($conn, "SELECT COUNT(*) FROM users WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 14 DAY) AND created_at < DATE_SUB(CURDATE(), INTERVAL 7 DAY)", 0);
-$regDiff          = $newRegistrations - $lastWeekRegs;
-$regDiffText      = ($regDiff >= 0 ? "+{$regDiff}" : (string) $regDiff) . " from last week";
-
-$drvVerified = (int) db_scalar($conn, "SELECT COUNT(*) FROM drivers WHERE status = 'Verified'", 0);
-$drvRejected = (int) db_scalar($conn, "SELECT COUNT(*) FROM drivers WHERE status = 'Rejected'", 0);
-$drvPending  = (int) db_scalar($conn, "SELECT COUNT(*) FROM drivers WHERE status = 'Pending'", 0);
-$drvTotal    = max(1, $drvVerified + $drvRejected + $drvPending);
-
-$repResolved = (int) db_scalar($conn, "SELECT COUNT(*) FROM reports WHERE status = 'Resolved'", 0);
-$repPending  = (int) db_scalar($conn, "SELECT COUNT(*) FROM reports WHERE status = 'Pending'", 0);
-$repTotal    = max(1, $repResolved + $repPending);
-
-$usrActive    = (int) db_scalar($conn, "SELECT COUNT(*) FROM users WHERE status = 'Active'", 0);
-$usrSuspended = (int) db_scalar($conn, "SELECT COUNT(*) FROM users WHERE status = 'Suspended'", 0);
-$usrTotal     = max(1, $usrActive + $usrSuspended);
+// CHANGED: Reports are rating rows with type Report.
+$repResolved = (int) db_scalar($conn, "SELECT COUNT(*) FROM `rating` WHERE type = 'Report' AND status IN ('Warn', 'Suspend', 'Reviewed')");
+$repPending = $pendingReports;
+$repTotal = max(1, $repResolved + $repPending);
+$usrActive = (int) db_scalar($conn, "SELECT COUNT(*) FROM `user` WHERE status = 'Active'");
+$usrSuspended = (int) db_scalar($conn, "SELECT COUNT(*) FROM `user` WHERE status = 'Suspended'");
+$usrTotal = max(1, $usrActive + $usrSuspended);
 
 $d1End = round(($drvVerified / $drvTotal) * 100, 2);
 $d2End = round((($drvVerified + $drvRejected) / $drvTotal) * 100, 2);
 $driverGradient = "conic-gradient(var(--p1) 0% {$d1End}%, var(--p2) {$d1End}% {$d2End}%, var(--p3) {$d2End}% 100%)";
-
 $r1End = round(($repResolved / $repTotal) * 100, 2);
 $reportGradient = "conic-gradient(var(--p1) 0% {$r1End}%, var(--p2) {$r1End}% 100%)";
-
 $u1End = round(($usrActive / $usrTotal) * 100, 2);
 $userGradient = "conic-gradient(var(--p1) 0% {$u1End}%, var(--p2) {$u1End}% 100%)";
 
-$annRows      = db_rows($conn, "SELECT * FROM announcements ORDER BY 1 DESC LIMIT 1");
-$announcement = $annRows[0] ?? null;
-
-$latestReports = db_rows($conn, "SELECT * FROM reports ORDER BY 1 DESC LIMIT 5");
+// CHANGED: The announcement panel was removed because this schema has no announcement table.
+$latestReports = db_rows($conn, "SELECT rt.ratingID AS id, rt.description AS reason,
+    rt.status, CASE WHEN rt.raterRole = 'Passenger' THEN up.name ELSE ud.name END AS reporter_name,
+    CASE WHEN rt.raterRole = 'Passenger' THEN ud.name ELSE up.name END AS reported_name
+    FROM `rating` rt
+    JOIN `booking` b ON b.bookingID = rt.bookingID
+    JOIN `ride` r ON r.rideID = b.rideID
+    LEFT JOIN `user` up ON up.userID = b.passengerID
+    LEFT JOIN `user` ud ON ud.userID = r.driverID
+    WHERE rt.type = 'Report' ORDER BY rt.ratingID DESC LIMIT 5");
 
 include __DIR__ . '/../includes/head.php';
 include __DIR__ . '/../includes/header.php';
 ?>
 <style>
-  /* Keep header/nav items horizontal and icons properly sized */
-  header.main-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 12px 24px;
-    flex-wrap: wrap;
-  }
-  header.main-header .logo-container {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  header.main-header .nav-logo,
-  header.main-header img {
-    width: 32px;
-    height: 32px;
-    object-fit: contain;
-  }
-  header.main-header .header-center {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
-  header.main-header .mobile-only {
-    display: none;
-  }
-  header.main-header .header-right {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  header.main-header svg {
-    width: 20px;
-    height: 20px;
-    display: block;
-  }
-  header.main-header .user-menu[hidden] {
-    display: none;
-  }
-
   /* Dashboard 2-col and 3-col grids */
   .dash-grid-2 {
     display: grid;
@@ -187,9 +129,6 @@ include __DIR__ . '/../includes/header.php';
       grid-template-columns: 1fr;
     }
   }
-    *, *::before, *::after {
-    box-sizing: border-box;
-    }
 
     html, body {
     max-width: 100%;
@@ -243,26 +182,7 @@ include __DIR__ . '/../includes/header.php';
     border-radius: 8px 8px 0 0;
   }
 
-  /* Animated pie ring with static center label */
-  .pie {
-    -webkit-mask-image: none;
-    mask-image: none;
-    background: transparent;
-    border: 0;
-  }
-  main.play .pie {
-    animation: none;
-  }
-  .pie-ring {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    -webkit-mask-image: conic-gradient(#000 var(--r), transparent 0);
-    mask-image: conic-gradient(#000 var(--r), transparent 0);
-  }
-  main.play .pie-ring {
-    animation: sweep 1.2s ease-out both;
-  }
+  /* Keep pie center label static */
   .hole,
   .hole * {
     animation: none !important;
@@ -338,8 +258,9 @@ include __DIR__ . '/../includes/header.php';
       <?php if (!empty($weeklyRides)): ?>
         <div class="bars">
           <?php foreach ($weeklyRides as $idx => $count):
+            $count = (int)$count['total']; // CHANGED: Read the grouped count.
             $barPx = $count > 0 ? max(14, (int) round(($count / $maxRide) * 90)) : 4;
-            $weekLabel = 'W' . ($idx + 1);
+            $weekLabel = substr((string)$weeklyRides[$idx]['yw'], 0, 4) . '-W' . substr((string)$weeklyRides[$idx]['yw'], 4); // CHANGED
           ?>
             <div class="bc">
               <span><?= (int)$count ?></span>
@@ -356,15 +277,15 @@ include __DIR__ . '/../includes/header.php';
 
   <section class="dash-grid-2">
     <div class="card">
-      <h3 style="margin:0 0 8px; color:var(--hd); font-size:16px; font-weight:800;">New registrations</h3>
-      <div class="big"><?= (int)$newRegistrations ?></div>
-      <div class="up" style="margin-top:6px;"><?= htmlspecialchars($regDiffText) ?></div>
+      <h3 style="margin:0 0 8px; color:var(--hd); font-size:16px; font-weight:800;">Total users</h3> <!-- CHANGED: No registration date -->
+      <div class="big"><?= (int)$totalUsers ?></div>
+      <p class="sub">All registered users</p> <!-- CHANGED -->
     </div>
 
     <div class="card">
-      <h3 style="margin:0 0 8px; color:var(--hd); font-size:16px; font-weight:800;">Needs attention</h3>
+      <h3 style="margin:0 0 8px; color:var(--hd); font-size:16px; font-weight:800;">Suspended users</h3> <!-- CHANGED -->
       <div class="big"><?= (int)$needAttention ?></div>
-      <p class="sub" style="margin:6px 0 0;">users with low ratings or repeated reports</p>
+      <p class="sub" style="margin:6px 0 0;">suspended users</p>
     </div>
   </section>
 
@@ -416,19 +337,7 @@ include __DIR__ . '/../includes/header.php';
     </div>
   </section>
 
-  <section class="card">
-    <h3 style="margin:0 0 8px; color:var(--hd); font-size:16px; font-weight:800;">Latest announcement</h3>
-    <?php if ($announcement): ?>
-      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-        <strong style="color:var(--hd);"><?= htmlspecialchars((string)($announcement['title'] ?? '')) ?></strong>
-        <span class="tag"><?= htmlspecialchars((string)($announcement['audience'] ?? '')) ?></span>
-      </div>
-      <p style="margin:6px 0;"><?= htmlspecialchars((string)($announcement['message'] ?? '')) ?></p>
-      <small style="color:var(--mu);"><?= htmlspecialchars(substr((string)($announcement['created_at'] ?? ''), 0, 10)) ?></small>
-    <?php else: ?>
-      <p class="sub" style="margin:0;">No announcements in database.</p>
-    <?php endif; ?>
-  </section>
+  <!-- CHANGED: Removed announcement panel with no backing database table. -->
 
   <section class="card">
     <h3 style="margin:0 0 10px; color:var(--hd); font-size:16px; font-weight:800;">Latest reports</h3>
@@ -439,9 +348,9 @@ include __DIR__ . '/../includes/header.php';
         $reason   = (string)($rep['reason'] ?? '');
         $status   = (string)($rep['status'] ?? 'Pending');
       ?>
-        <a href="reports.php?id=<?= (int)($rep['id'] ?? 0) ?>" class="lr" style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; text-decoration:none; color:inherit;">
+        <a href="reports.php?ratingID=<?= urlencode((string)($rep['id'] ?? '')) ?>" class="lr" style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; text-decoration:none; color:inherit;">
           <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
-            <span class="av"><?= htmlspecialchars(initials($reporter)) ?></span>
+            <span class="av"><?= htmlspecialchars(adminGetInitials($reporter)) ?></span>
             <strong><?= htmlspecialchars($reporter) ?></strong>
             <span>reported</span>
             <strong><?= htmlspecialchars($reported) ?>:</strong>
@@ -476,26 +385,6 @@ include __DIR__ . '/../includes/header.php';
       co2Sub.innerHTML = `&approx; ${trees} trees' worth of yearly absorption`;
     });
   });
-
-  const userMenuBtn = document.getElementById('userMenuBtn');
-  const userMenu = document.getElementById('userMenu');
-  if (userMenuBtn && userMenu) {
-    userMenuBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const isHidden = userMenu.hasAttribute('hidden');
-      if (isHidden) {
-        userMenu.removeAttribute('hidden');
-        userMenuBtn.setAttribute('aria-expanded', 'true');
-      } else {
-        userMenu.setAttribute('hidden', '');
-        userMenuBtn.setAttribute('aria-expanded', 'false');
-      }
-    });
-    document.addEventListener('click', () => {
-      userMenu.setAttribute('hidden', '');
-      userMenuBtn.setAttribute('aria-expanded', 'false');
-    });
-  }
 </script>
 
 <?php include __DIR__ . '/../includes/footer.php'; ?>

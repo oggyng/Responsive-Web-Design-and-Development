@@ -13,6 +13,16 @@ include '../includes/header.php';
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <div class="pageContainer">
         <h1>Dashboard</h1>
+        <?php
+            $resultVerify = mysqli_query($conn, "SELECT verifyStatus, verifyReason FROM driver WHERE userID = '{$_SESSION['userID']}'");
+            $verify = mysqli_fetch_assoc($resultVerify);
+            if($verify['verifyStatus'] == 'Pending'){
+                echo "<p class='flashMsg closed'>Awaiting admin verification. You can add rides and accept passengers once you are approved.</p>";
+            }
+            else if($verify['verifyStatus'] == 'Rejected'){
+                echo "<p class='flashMsg closed'>Your driver verification was rejected: " . htmlspecialchars($verify['verifyReason']) . "</p>";
+            }
+        ?>
         <div class="contentContainer">
             <h2>Statistic</h2>
             <?php
@@ -58,7 +68,12 @@ include '../includes/header.php';
                                 WHERE b.role = 'All' OR b.role = 'Driver';
                                 ";
                 $badges = mysqli_fetch_assoc(mysqli_query($conn, $queryBadges));
-                $badgePct = round($badges['earned'] / $badges['total'] * 100);
+                if($badges['total'] > 0){
+                    $badgePct = round($badges['earned'] / $badges['total'] * 100);
+                }
+                else{
+                    $badgePct = 0;
+                }
             ?>
             <div class="stats-row">
                 <div class="stat">
@@ -89,8 +104,6 @@ include '../includes/header.php';
         <div class="contentContainer">
             <h2>Upcoming rides</h2>
             <?php
-                include("../dbconn.php");
-
                 $queryRide = "SELECT r.rideID, r.departureDate, r.arrivalLeavingTime, r.direction, s.stationName, COUNT(b.bookingID) AS bookedSeats, d.maxSeat,
                                 TIMESTAMPDIFF(MINUTE, NOW(), TIMESTAMP(r.departureDate, r.arrivalLeavingTime)) AS minutesUntil
                                 FROM ride r
@@ -106,13 +119,14 @@ include '../includes/header.php';
                 $resultRide = mysqli_query($conn,$queryRide);
                 if(mysqli_num_rows($resultRide)>0){
                     $row = mysqli_fetch_assoc($resultRide);
+                    $station = htmlspecialchars($row['stationName']);
 
                     if($row['direction']== 'To'){
-                        $direction = "<i class='fa fa-train' title='{$row['stationName']}'></i> <i class='fas fa-arrow-right'></i> <i class='fas fa-building'></i>";
+                        $direction = "<i class='fa fa-train' title='{$station}'></i> <i class='fas fa-arrow-right'></i> <i class='fas fa-building'></i>";
                     }
-                    else if($row['direction']== 'From'){
-                        $direction = "<i class='fas fa-building'></i> <i class='fas fa-arrow-right'></i> <i class='fa fa-train' title='{$row['stationName']}'></i>";
-                    } 
+                    else{
+                        $direction = "<i class='fas fa-building'></i> <i class='fas fa-arrow-right'></i> <i class='fa fa-train' title='{$station}'></i>";
+                    }
 
                     $rideDate = date_format(date_create($row['departureDate']), 'D, d M Y');
                     $rideTime = date_format(date_create($row['arrivalLeavingTime']), 'h:i A');
@@ -121,11 +135,11 @@ include '../includes/header.php';
                     "<div class='infoRow'><span>Date</span><b>{$rideDate}</b></div>
                     <div class='infoRow'><span>Time</span><b>{$rideTime}</b></div>
                     <div class='infoRow'><span>Direction</span><b>{$direction}</b></div>
-                    <div class='infoRow'><span>Station</span><b>{$row['stationName']}</b></div>
+                    <div class='infoRow'><span>Station</span><b>{$station}</b></div>
                     <div class='infoRow'><span>Seats</span><b>{$row['bookedSeats']}/{$row['maxSeat']}</b></div>";
                 }
                 else{
-                    echo "No upcoming rides";
+                    echo "<p class='emptyNote'>No upcoming rides</p>";
                 }
             ?>
         </div>
@@ -137,29 +151,30 @@ include '../includes/header.php';
                                 WHERE userID = '{$_SESSION['userID']}' 
                                 OR target = 'All' 
                                 OR target = 'Driver'
-                                ORDER BY publishedDate DESC;
+                                ORDER BY notification.publishedDate DESC, notificationID DESC
+                                LIMIT 3;
                                 ";
                 $resultNoti = mysqli_query($conn, $queryNoti);
                 if(mysqli_num_rows($resultNoti)>0){
-                    $i = 3;
-                    while($i>0 && $row = mysqli_fetch_assoc($resultNoti)){
+                    while($row = mysqli_fetch_assoc($resultNoti)){
+                        $topic = htmlspecialchars($row['topic']);
+                        $description = htmlspecialchars($row['description']);
                         echo 
                         "<a href='../sharedPages/notifications.php' style='text-decoration: none; color: inherit;'>
                             <div class='boxContainer'>
                                 <div class='boxToLeft'>
-                                    <h4>{$row['topic']}</h4>
-                                    {$row['description']}
+                                    <h4>{$topic}</h4>
+                                    {$description}
                                 </div>
                                 <div class='boxToRight'>
                                     {$row['publishedDate']}
                                 </div>    
                             </div>
                         </a>";
-                        $i--;
                     }
                 }
                 else{
-                    echo "No notifications";
+                    echo "<p class='emptyNote'>No notifications</p>";
                 }
             ?>
         </div>
@@ -169,29 +184,30 @@ include '../includes/header.php';
             <?php
                 $queryChallenge = "SELECT * FROM challenge 
                                     WHERE NOW() BETWEEN startDate AND endDate
+                                    ORDER BY endDate ASC
                                     LIMIT 1;
                                     ";
-                $queryTotalTarget = "SELECT ROUND(COALESCE(SUM(s.distance * st.co2KgPerKm),0),2) AS total 
-                                        FROM challenge c, ride r, booking b, station s, setting st 
-                                        WHERE b.rideID=r.rideID
-                                        AND s.stationID=r.stationID 
-                                        AND TIMESTAMP(r.departureDate, r.arrivalLeavingTime) BETWEEN c.startDate AND c.endDate 
-                                        AND TIMESTAMP(r.departureDate, r.arrivalLeavingTime) <= NOW()
-                                        AND b.status = 'Confirmed' 
-                                        AND st.settingID = 'SET01' 
-                                        AND NOW() BETWEEN c.startDate AND c.endDate;";
-                $resultTarget = mysqli_query($conn, $queryTotalTarget);
                 $resultChallenge = mysqli_query($conn, $queryChallenge);
-                if(mysqli_num_rows($resultTarget)>0){
-                    $total = mysqli_fetch_assoc($resultTarget)['total'];
-                }
-                else{
-                    $total = 0;
-                }
 
                 if(mysqli_num_rows($resultChallenge)>0){
                     $row = mysqli_fetch_assoc($resultChallenge);
                     $endDate = date_format(date_create($row['endDate']), 'd/m/Y');
+
+                    $queryTotal = "SELECT ROUND(COALESCE(SUM(s.distance * st.co2KgPerKm),0),2) AS total
+                                    FROM booking b
+                                    JOIN ride r ON r.rideID = b.rideID
+                                    JOIN station s ON s.stationID = r.stationID
+                                    JOIN setting st ON st.settingID = 'SET01'
+                                    LEFT JOIN challenger cd ON cd.challengeID = '{$row['challengeID']}' AND cd.userID = r.driverID
+                                    LEFT JOIN challenger cp ON cp.challengeID = '{$row['challengeID']}' AND cp.userID = b.passengerID
+                                    WHERE b.status = 'Confirmed'
+                                    AND (cd.challengerID IS NOT NULL OR cp.challengerID IS NOT NULL)
+                                    AND TIMESTAMP(r.departureDate, r.arrivalLeavingTime) BETWEEN '{$row['startDate']}' AND '{$row['endDate']}'
+                                    AND TIMESTAMP(r.departureDate, r.arrivalLeavingTime) <= NOW();
+                                    ";
+                    $total = mysqli_fetch_assoc(mysqli_query($conn, $queryTotal))['total'];
+                    $name = htmlspecialchars($row['name']);
+                    $challengeDesc = htmlspecialchars($row['description']);
 
                     $queryJoined = "SELECT challengerID FROM challenger WHERE challengeID = '{$row['challengeID']}' AND userID = '{$_SESSION['userID']}';";
                     $joined = mysqli_num_rows(mysqli_query($conn, $queryJoined));
@@ -209,8 +225,8 @@ include '../includes/header.php';
 
                     echo 
                     "<div class='challengeBox'>
-                        <h4>{$row['name']}</h4>
-                        <p class='challengeDesc'>{$row['description']}</p>
+                        <h4>{$name}</h4>
+                        <p class='challengeDesc'>{$challengeDesc}</p>
                         <div class='infoRow'>
                             <span>Total CO2 saved</span>
                             <b>{$total} / {$row['target']} kg</b>

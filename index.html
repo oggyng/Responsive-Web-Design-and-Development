@@ -72,38 +72,47 @@
     </div>
 
     <header class="main-header">
-        <div class="logo-container">    
-            <img src="assets/logo.png" alt="CPU logo" class="nav-logo"><h4>CPU.</h4>
-        </div>
+    <div class="logo-container">
+        <img src="assets/logo.png" alt="CPU logo" class="nav-logo">
+        <h4>CPU.</h4>
+    </div>
 
-        <nav class="header-center" id="navMenu">    
-            <a href="#top" class="nav-item active">Home</a>
-            <a href="#how" class="nav-item">How It Works</a>
-            <a href="#why" class="nav-item">Why CPU</a>
-            <a href="#impact" class="nav-item">Eco Impact</a>
-            <a href="#about" class="nav-item">About</a>
-            <a href="#team" class="nav-item">Team</a>        
-        </nav>
+    <nav class="header-center" id="navMenu" aria-label="Main navigation">
+        <a href="#top" class="nav-item active">Home</a>
+        <a href="#how" class="nav-item">How It Works</a>
+        <a href="#why" class="nav-item">Why CPU</a>
+        <a href="#impact" class="nav-item">Eco Impact</a>
+        <a href="#about" class="nav-item">About</a>
+        <a href="#team" class="nav-item">Team</a>
+    </nav>
 
-        <div class="header-right">
-            <a href="signup.php" class="nav-btn">Join Now</a>
-        </div>
+    <div class="header-right">
+        <a href="signup.php" class="nav-btn">Join Now</a>
+    </div>
 
-        <button class="pull-switch" id="themeToggle" type="button"
-                aria-label="Switch light or dark mode" aria-pressed="false"
-                title="Pull to switch theme">
-            <span class="cord"></span>
-            <span class="mascot">
-                <img class="mascot-light" src="assets/mascot-light.png" alt="">
-                <img class="mascot-dark" src="assets/mascot-dark.png" alt="">
-            </span>
-        </button>
-        
-    </header>
+    <button class="pull-switch" id="themeToggle" type="button"
+            aria-label="Switch light or dark mode" aria-pressed="false"
+            title="Pull to switch theme">
+        <span class="cord"></span>
+        <span class="mascot">
+            <img class="mascot-light" src="assets/mascot-light.png" alt="">
+            <img class="mascot-dark" src="assets/mascot-dark.png" alt="">
+        </span>
+    </button>
+
+    <a href="signup.php" class="nav-btn mobile-join">Join Now</a>
+    <button class="menu-toggle" id="menuToggle" type="button"
+            aria-label="Open menu" aria-expanded="false" aria-controls="navMenu">
+        <span></span>
+        <span></span>
+        <span></span>
+    </button>
+</header>
 
     <main>
-        <section class="hero-section">
 
+        <section class="hero-section">
+            
             <div class="curved-title-box">
                 <svg class="curved-text-svg" viewBox="0 0 500 80">
                     <path id="curvePath" d="M 50 70 Q 250 10 450 70" fill="transparent" />
@@ -127,10 +136,10 @@
             <p class="hero-subtitle">Made for smart, green & friendly student commuters.</p>
 
             <div class="hero-buttons">
-                <a href="#find" class="hero-btn">
+                <a href="signup.php" class="hero-btn">
                     Find a Ride <span class="btn-arrow">&rarr;</span>
                 </a>
-                <a href="#offer" class="hero-btn">
+                <a href="signup.php" class="hero-btn">
                     Offer a Seat <span class="btn-arrow">&rarr;</span>
                 </a>
             </div>
@@ -386,7 +395,10 @@
             <!-- Who uses CPU? -->
             <div class="about-block" id="about-roles">
                 <h3 class="about-block-title">Who uses CPU?</h3>
-                <p class="section-subtitle">Pull the arrow to open the pack and meet the 4 roles!</p>
+                <p class="section-subtitle">
+                    <span class="roles-desktop-intro">Pull the arrow to open the pack and meet the 4 roles!</span>
+                    <span class="roles-mobile-intro">Meet the four roles behind CPU.</span>
+                </p>
 
                 <div class="roles-pack-wrapper">
 
@@ -490,8 +502,6 @@
                     </div>
                 </div>
 
-                <div class="role-modal-backdrop" id="roleBackdrop"></div>
-
             </div>
         </section>
 
@@ -512,11 +522,11 @@
                         <!-- pq -->
                         <div class="album-card" data-member="pq.html" data-audio="audio-pq">
                             <div class="vinyl-record">
-                                <img src="assets/pfp/vinyl-pq.png" alt="pq's Vinyl">
+                                <img src="assets/vinyl-pq.png" alt="pq's Vinyl">
                             </div>
                             <div class="album-cover">
-                                <img src="assets/pfp/cover-pq.jpg" alt="pq's Album Cover">
-                                <div class="member-name">Pei Qi</div>
+                                <img src="assets/cover-pq.jpeg" alt="pq's Album Cover">
+                                <div class="member-name">Chan Pei Qi</div>
                             </div>
                             <audio id="audio-pq" src="assets/music/pq-fav.mp4" preload="none" loop></audio>
                         </div>
@@ -524,11 +534,11 @@
                         <!-- zh -->
                         <div class="album-card" data-member="zh.html" data-audio="audio-zh">
                             <div class="vinyl-record">
-                                <img src="assets/pfp/vinyl-zh.png" alt="zh's Vinyl">
+                                <img src="assets/vinyl-zh.png" alt="zh's Vinyl">
                             </div>
                             <div class="album-cover">
-                                <img src="assets/pfp/cover-zh.jpg" alt="zh's Album Cover">
-                                <div class="member-name">Zhuo Hua</div>
+                                <img src="assets/cover-zh.jpg" alt="zh's Album Cover">
+                                <div class="member-name">Chiew Zhuo Hua</div>
                             </div>
                             <audio id="audio-zh" src="assets/music/zh-fav.mp4" preload="none" loop></audio>
                         </div>
@@ -536,23 +546,23 @@
                         <!-- ws -->
                         <div class="album-card" data-member="ws\intro.php" data-audio="audio-ws">
                             <div class="vinyl-record">
-                                <img src="assets/pfp/vinyl-ws.png" alt="ws's Vinyl">
+                                <img src="assets/vinyl-ws.png" alt="ws's Vinyl">
                             </div>
                             <div class="album-cover">
-                                <img src="assets/pfp/cover-ws.jpg" alt="ws's Album Cover">
-                                <div class="member-name">Wai San</div>
+                                <img src="assets/cover-ws.jpeg" alt="ws's Album Cover">
+                                <div class="member-name">Leaw Wai San</div>
                             </div>
                             <audio id="audio-ws" src="assets/music/ws-fav.mp4" preload="none" loop></audio>
                         </div>
 
                         <!-- jh -->
-                        <div class="album-card" data-member="jh/profile.html" data-audio="audio-jh">
+                        <div class="album-card" data-member="jh.html" data-audio="audio-jh">
                             <div class="vinyl-record">
-                                <img src="assets/pfp/vinyl-jh.png" alt="jh's Vinyl">
+                                <img src="assets/vinyl-jh.png" alt="jh's Vinyl">
                             </div>
                             <div class="album-cover">
-                                <img src="assets/pfp/cover-jh.jpg" alt="jh's Album Cover">
-                                <div class="member-name">Jinhan</div>
+                                <img src="assets/cover-jh.jpeg" alt="jh's Album Cover">
+                                <div class="member-name">Ng Jinhan</div>
                             </div>
                             <audio id="audio-jh" src="assets/music/jh-fav.mp4" preload="none" loop></audio>
                         </div>
@@ -576,40 +586,43 @@
 
             <!-- Explore -->
             <div class="footer-column">
-                <span class="footer-heading">
-                    Explore<span class="icon-wrapper explore-wrapper"><img src="assets/icon-explore.png" class="footer-icon" alt=""></span>
-                </span>
-                <a href="#top">Home</a>
-                <a href="#how">How It Works</a>
-                <a href="#why">Why CPU</a>
-                <a href="#impact">Eco Impact</a>
-                <a href="#about">About Us</a>
-                <a href="#team">Team</a>
+                <button class="footer-heading footer-toggle" type="button" aria-expanded="true" aria-controls="footerExplore">
+                    Explore<span class="footer-chevron" aria-hidden="true"><svg class="footer-chevron-down" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg><svg class="footer-chevron-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg></span>
+                </button>
+                <div class="footer-links" id="footerExplore">
+                    <a href="#top">Home</a>
+                    <a href="#how">How It Works</a>
+                    <a href="#why">Why CPU</a>
+                    <a href="#impact">Eco Impact</a>
+                    <a href="#about">About Us</a>
+                    <a href="#team">Team</a>
+                </div>
             </div>
 
             <!-- Ride (Login) -->
             <div class="footer-column">
-                <span class="footer-heading">
-                    Ride<span class="icon-wrapper ride-wrapper"><img src="assets/icon-ride.png" class="footer-icon" alt=""></span>
-                </span>
-                <a href="#find">Find a Ride</a>
-                <a href="#offer">Offer a Seat</a>
-                <a href="#join">Join Now</a>
+                <button class="footer-heading footer-toggle" type="button" aria-expanded="true" aria-controls="footerRide">
+                    Ride<span class="footer-chevron" aria-hidden="true"><svg class="footer-chevron-down" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg><svg class="footer-chevron-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg></span>
+                </button>
+                <div class="footer-links" id="footerRide">
+                    <a href="signup.php">Find a Ride</a>
+                    <a href="signup.php">Offer a Seat</a>
+                    <a href="signup.php">Join Now</a>
+                </div>
             </div>
 
             <!-- Help & Legal -->
             <div class="footer-column">
-                <span class="footer-heading">
+                <button class="footer-heading footer-toggle" type="button" aria-expanded="true" aria-controls="footerHelp">
                     Help & Legal 
-                    <span class="icon-wrapper">
-                        <img src="assets/icon-help-dark.png" class="footer-icon icon-light-mode" alt="">
-                        <img src="assets/icon-help-light.png" class="footer-icon icon-dark-mode" alt="">
-                    </span>
-                </span>
-                <a href="#safety">Safety Tips</a>
-                <a href="#contact">Contact Us</a>
-                <a href="#terms">Terms of Service</a>
-                <a href="#privacy">Privacy Policy</a>
+                    <span class="footer-chevron" aria-hidden="true"><svg class="footer-chevron-down" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg><svg class="footer-chevron-up" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg></span>
+                </button>
+                <div class="footer-links" id="footerHelp">
+                    <a href="#safety">Safety Tips</a>
+                    <a href="#contact">Contact Us</a>
+                    <a href="#terms">Terms of Service</a>
+                    <a href="#privacy">Privacy Policy</a>
+                </div>
             </div>
         </div>
 

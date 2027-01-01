@@ -139,7 +139,7 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     const FLIP_MS = reduceMotion ? 0 : 900;     // keep in sync with .leaf { transition } in the css
     const pad = (n) => String(n).padStart(2, '0');
  
-    // small builders 
+    // small builders
     function makeArtBox(step, i) {
         const box = document.createElement('div');
         box.className = 'page-art';
@@ -163,8 +163,6 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
         const page = document.createElement('div');
         page.className = 'art-page';
         page.appendChild(makeArtBox(step, i));
-        const mini = step.querySelector('.mini');
-        if (mini) page.appendChild(mini.cloneNode(true));
         return page;
     }
  
@@ -194,7 +192,7 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
         return face;
     }
  
-    // build the book 
+    // build the book
     const base = new Image();
     base.className = 'book-base';
     base.alt = '';
@@ -237,8 +235,8 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
         return dot;
     });
  
-    // ---------- state ----------
-    let current = 0;        // which spread we are on (0 .. N-1)
+    // state
+    let current = 0;
     let busy = false;
     let zCounter = 0;
  
@@ -253,7 +251,7 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
             leaf.style.zIndex = restZ(k, flipped);
             return;
         }
-        leaf.style.zIndex = 50 + (++zCounter);              // the moving leaf is always on top
+        leaf.style.zIndex = 50 + (++zCounter); // the moving leaf is always on top
         const token = (leaf._token = (leaf._token || 0) + 1);
         setTimeout(() => {
             if (leaf._token === token) leaf.style.zIndex = restZ(k, leaf.classList.contains('flipped'));
@@ -276,8 +274,8 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
         const target = current + dir;
         if (target < 0 || target >= N) return false;
         busy = true;
-        if (dir > 0) setLeaf(current, true, true);          // turn the right page over
-        else setLeaf(current - 1, false, true);             // turn the left page back
+        if (dir > 0) setLeaf(current, true, true); // turn the right page over
+        else setLeaf(current - 1, false, true); // turn the left page back
         current = target;
         updateUI();
         setTimeout(() => { busy = false; }, reduceMotion ? 0 : 420);
@@ -298,7 +296,7 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     leaves.forEach((_, k) => setLeaf(k, false, false));
     updateUI();
  
-    // ---------- controls ----------
+    // controls
     prevBtn.addEventListener('click', () => go(-1));
     nextBtn.addEventListener('click', () => go(1));
  
@@ -323,8 +321,8 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
         if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
         if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
     });
- 
-    // ---------- show it ----------
+
+    // show it 
     section.classList.add('book-ready');
  
     if ('IntersectionObserver' in window && !reduceMotion) {
@@ -347,6 +345,7 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 const rolePack = document.getElementById('rolePack');
 const rolesCardsGrid = document.getElementById('rolesCardsGrid');
 const roleCards = Array.from(document.querySelectorAll('.role-card'));
+const rolesMobile = window.matchMedia('(max-width: 768px)');
 
 // 4 positions in a ring: 0 = front (big and lower), 1 = right, 2 = right-back, 3 = left
 const ROLE_SLOTS = 4;
@@ -444,6 +443,10 @@ if (rolePack) {
 
 roleCards.forEach((card) => {
     card.addEventListener('click', (e) => {
+        if (rolesMobile.matches) {
+            card.classList.toggle('flipped');
+            return;
+        }
         if (!rolesCardsGrid.classList.contains('active')) return;
 
         const slot = Number(card.dataset.slot);
@@ -575,6 +578,7 @@ if (whySection) {
     const WHY_SPEED = 70;                               // pixels per second (bigger = faster)
     const WHY_SCROLL = 1;                               // how much scrolling the page pushes the cards (0 = not at all, 2 = double)
     const whyReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const whyMobile = window.matchMedia('(max-width: 720px)');
     const whyLabel = (n) => String(n).padStart(2, '0') + ' / ' + String(whyTotal).padStart(2, '0');
 
     let whyClones = [];
@@ -621,7 +625,7 @@ if (whySection) {
     }
 
     function whyPlay() {
-        if (whyRunning || !whyOnScreen || whyReduce.matches || document.hidden) return;
+        if (whyRunning || !whyOnScreen || whyReduce.matches || whyMobile.matches || document.hidden) return;
         whyRunning = true;
         whyLast = performance.now();
         requestAnimationFrame(whyTick);
@@ -641,8 +645,7 @@ if (whySection) {
         whyStep = whyCards[1].offsetLeft - whyCards[0].offsetLeft;
         whySetWidth = whyStep * whyTotal;
 
-        if (whyReduce.matches) {
-            // visitor asked for less motion: normal swipe row, no drifting
+        if (whyReduce.matches || whyMobile.matches) {
             whyShown = 0;
             whyCount.textContent = whyLabel(1);
             return;
@@ -677,7 +680,7 @@ if (whySection) {
     window.addEventListener('scroll', () => {
         const dy = window.scrollY - whyScrollY;
         whyScrollY = window.scrollY;
-        if (!whyOnScreen || whyReduce.matches) return;
+        if (!whyOnScreen || whyReduce.matches || whyMobile.matches) return;
         whyPending = Math.max(-1500, Math.min(1500, whyPending + dy * WHY_SCROLL));
     }, { passive: true });
 
@@ -715,6 +718,7 @@ const accordionCards = document.querySelectorAll('.eco-right-accordion .eco-pane
 const plantImage = document.getElementById('plantImage');
 const plantBadge = document.getElementById('plantBadge');
 const ecoContainer = document.getElementById('ecoAccordion');
+const ecoMobile = window.matchMedia('(max-width: 768px)');
 
 let currentIndex = 0;
 let autoPlayTimer = null;
@@ -749,6 +753,7 @@ function activateStage(index) {
 // 绑定鼠标悬停事件（用户手动看）
 accordionCards.forEach((card, index) => {
     card.addEventListener('mouseenter', () => {
+        if (ecoMobile.matches) return;
         stopAutoPlay(); // 暂停自动轮播
         activateStage(index);
     });
@@ -757,6 +762,7 @@ accordionCards.forEach((card, index) => {
 // 开启系统自动轮播
 function startAutoPlay() {
     stopAutoPlay();
+    if (ecoMobile.matches) return;
     autoPlayTimer = setInterval(() => {
         currentIndex = (currentIndex + 1) % accordionCards.length;
         activateStage(currentIndex);
@@ -770,6 +776,11 @@ function stopAutoPlay() {
     }
 }
 
+ecoMobile.addEventListener('change', () => {
+    if (ecoMobile.matches) stopAutoPlay();
+    else startAutoPlay();
+});
+
 // 鼠标离开整个互动区时，重新开始自动轮播
 if (ecoContainer) {
     ecoContainer.addEventListener('mouseleave', () => {
@@ -779,7 +790,7 @@ if (ecoContainer) {
     startAutoPlay();
 }
 
-// ---------- About: "What is CPU?" - chat with the star ----------
+// About: "What is CPU?" - chat with the star 
 (function () {
     const root = document.getElementById('aboutTalk');
     if (!root) return;
@@ -931,3 +942,68 @@ if (ecoContainer) {
     }, { threshold: 0.4 });
     io.observe(root);
 })();
+
+// Mobile navigation menu
+const menuToggle = document.getElementById('menuToggle');
+const navMenu = document.getElementById('navMenu');
+
+function setMobileMenu(open) {
+    if (!menuToggle || !navMenu) return;
+
+    navMenu.classList.toggle('is-open', open);
+    menuToggle.setAttribute('aria-expanded', String(open));
+    menuToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+}
+
+if (menuToggle && navMenu) {
+    menuToggle.addEventListener('click', () => {
+        setMobileMenu(!navMenu.classList.contains('is-open'));
+    });
+
+    navMenu.addEventListener('click', (event) => {
+        if (event.target.closest('a')) {
+            setMobileMenu(false);
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && navMenu.classList.contains('is-open')) {
+            setMobileMenu(false);
+            menuToggle.focus();
+        }
+    });
+
+    window.matchMedia('(min-width: 769px)').addEventListener('change', (event) => {
+        if (event.matches) {
+            setMobileMenu(false);
+        }
+    });
+}
+
+// Mobile footer link groups
+const footerAccordionMedia = window.matchMedia('(max-width: 768px)');
+const footerToggles = document.querySelectorAll('.footer-toggle');
+
+function syncFooterAccordionState() {
+    const shouldStartOpen = !footerAccordionMedia.matches;
+    footerToggles.forEach((toggle) => {
+        const column = toggle.closest('.footer-column');
+        const open = shouldStartOpen;
+        column.classList.toggle('is-open', open);
+        toggle.setAttribute('aria-expanded', String(open));
+    });
+}
+
+syncFooterAccordionState();
+footerAccordionMedia.addEventListener('change', syncFooterAccordionState);
+
+footerToggles.forEach((toggle) => {
+    toggle.addEventListener('click', () => {
+        if (!footerAccordionMedia.matches) return;
+        const column = toggle.closest('.footer-column');
+        const open = !column.classList.contains('is-open');
+        column.classList.toggle('is-open', open);
+        toggle.setAttribute('aria-expanded', String(open));
+    });
+});
+

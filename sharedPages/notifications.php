@@ -15,8 +15,9 @@
     $resultNoti = mysqli_query($conn, $queryNoti);
 
     $lastSeen = '';
-    if(isset($_COOKIE['lastSeenNoti'])){
-        $lastSeen = $_COOKIE['lastSeenNoti'];
+    $cookieName = 'lastSeenNoti_' . $_SESSION['userID'];
+    if(isset($_COOKIE[$cookieName])){
+        $lastSeen = $_COOKIE[$cookieName];
     }
 
     $notifications = [];
@@ -28,7 +29,7 @@
         }
     }
 
-    setcookie('lastSeenNoti', $newest, time() + (86400 * 30), '/');
+    setcookie($cookieName, $newest, time() + (86400 * 30), '/');
 
     $pageTitle    = 'Notifications';
     $activePage   = '';
